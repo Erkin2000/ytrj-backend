@@ -50,8 +50,11 @@ cp .env.example .env                      # и заполнить DB_*, JWT_SECR
 createdb ytrj_db                          # или через pgAdmin
 uv run alembic upgrade head               # схема + сид: права, 5 системных ролей, 9 банков
 ADMIN_PASSWORD=admin12345 uv run python -m src.account.cli create-superuser
+uv run python -m src.account.cli seed-role-users   # тестовые логины по ролям (пароли печатаются один раз)
 uv run uvicorn src.main:app --reload
 ```
+
+`seed-role-users` создаёт `superadmin`, `fund_operator`, `bank_employee` (первый активный банк), `council_member`, `marketing`, `contractor` со случайными паролями и всеми правами своей роли; существующих не трогает, `--reset` перегенерирует пароли. `APPLICANT` входит только через SSO (`/auth/sso/mock-login` при `SSO_MOCK`).
 
 - Scalar docs: http://127.0.0.1:8000/docs
   Документация двуязычная: переключатель «Русский / Oʻzbek» в шапке сайдбара, прямая ссылка на узбекскую версию — `/docs/uz`, схема — `/openapi-uz.json`. Русские строки в коде (summary, description, теги, описания полей) — источник; узбекские переводы в `src/common/swagger/i18n.py` (`UZ`). Добавили ручку — добавьте перевод; непереведённые строки покажет `untranslated(openapi_uz())`.

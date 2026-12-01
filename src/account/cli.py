@@ -2,12 +2,16 @@ import argparse
 import asyncio
 import getpass
 import os
+import secrets
+import string
 import sys
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
 
 import src.models  # noqa: F401  (регистрирует все ORM-модели)
 from src.account.models.user_model import UserORM, UserStatus
+from src.application.models.bank_model import BankORM
 from src.auth.models.refresh_token_model import RefreshTokenORM
 from src.auth.services.password_service import hash_password
 from src.config import settings
@@ -96,6 +100,81 @@ async def set_password(username: str, password: str) -> None:
     print(f"Пароль пользователя {username} обновлён.")
 
 
+# Тестовые учётки по ролям: username -> (роль, ФИО). APPLICANT входит только через SSO.
+ROLE_USERS: dict[str, tuple[RoleCode, str]] = {
+    "superadmin": (RoleCode.SUPER_ADMIN, "Super Admin (test)"),
+    "fund_operator": (RoleCode.FUND_OPERATOR, "Оператор Фонда (test)"),
+    "bank_employee": (RoleCode.BANK_EMPLOYEE, "Сотрудник банка (test)"),
+    "council_member": (RoleCode.COUNCIL_MEMBER, "Член Совета (test)"),
+    "marketing": (RoleCode.MARKETING, "Маркетинг (test)"),
+    "contractor": (RoleCode.CONTRACTOR, "Исполнитель (test)"),
+}
+
+
+def generate_password(length: int = 12) -> str:
+    alphabet = string.ascii_letters + string.digits
+    while True:
+        password = "".join(secrets.choice(alphabet) for _ in range(length))
+        if any(c.isdigit() for c in password) and any(c.isupper() for c in password):
+            return password
+
+
+async def seed_role_users(*, reset: bool = False) -> None:
+    """Создаёт по пользователю на каждую роль (кроме APPLICANT) с паролем.
+
+    Существующих не трогает, если не передан reset (тогда пароль генерируется заново).
+    Пароли печатаются один раз — в БД хранится только хеш.
+    """
+    created: list[tuple[str, str, str]] = []
+
+    async with async_session_maker_null_pool() as session:
+        bank_id = await session.scalar(
+            select(BankORM.id).where(BankORM.is_active.is_(True)).order_by(BankORM.id).limit(1)
+        )
+
+        for username, (code, full_name) in ROLE_USERS.items():
+            role = await session.scalar(
+                select(RoleORM)
+                .options(selectinload(RoleORM.permissions))
+                .where(RoleORM.code == code)
+            )
+            if role is None:
+                print(f"Роль {code} не найдена (alembic upgrade head?), пропускаем {username}.")
+                continue
+
+            user = await session.scalar(select(UserORM).where(UserORM.username == username))
+            if user is not None and not reset:
+                print(f"{username} уже существует, пропускаем (--reset чтобы сменить пароль).")
+                continue
+
+            if user is None:
+                user = UserORM(username=username, full_name=full_name)
+                session.add(user)
+
+            password = generate_password()
+            user.role_id = role.id
+            user.status = UserStatus.ACTIVE
+            user.hashed_password = hash_password(password)
+            if code == RoleCode.BANK_EMPLOYEE:
+                if bank_id is None:
+                    sys.exit("Нет активного банка для bank_employee.")
+                user.bank_id = bank_id
+            # Эффективные права = права пользователя ∩ права роли: выдаём все права роли.
+            user.permissions = [] if role.is_superuser else list(role.permissions)
+
+            await session.flush()
+            await session.execute(delete(RefreshTokenORM).where(RefreshTokenORM.user_id == user.id))
+            created.append((code, username, password))
+
+        await session.commit()
+
+    if created:
+        print()
+        print(f"{'Роль':<16} {'Логин':<16} Пароль")
+        for code, username, password in created:
+            print(f"{code:<16} {username:<16} {password}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m src.account.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -110,7 +189,19 @@ def main() -> None:
     set_password_parser = commands.add_parser("set-password")
     set_password_parser.add_argument("username")
 
+    seed_parser = commands.add_parser(
+        "seed-role-users", help="создать по пользователю с паролем на каждую роль"
+    )
+    seed_parser.add_argument(
+        "--reset", action="store_true", help="перегенерировать пароли существующих"
+    )
+
     args = parser.parse_args()
+
+    if args.command == "seed-role-users":
+        asyncio.run(seed_role_users(reset=args.reset))
+        return
+
     password = read_password()
 
     if args.command == "create-superuser":
