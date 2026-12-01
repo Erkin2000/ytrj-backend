@@ -10,6 +10,13 @@ from src.application.repositories.status_history_rep import StatusHistoryReposit
 from src.auth.repositories.refresh_token_rep import RefreshTokenRepository
 from src.bulletin.repositories.bulletin_rep import BulletinRepository
 from src.faq.repositories.faq_rep import FaqRepository
+from src.hr.repositories.hr_rep import (
+    HrAuditLogRepository,
+    HrDepartmentRepository,
+    HrEmployeeFileRepository,
+    HrEmployeeRepository,
+    HrPositionRepository,
+)
 from src.news.repositories.news_rep import NewsRepository
 from src.product.repositories.product_rep import ProductRepository
 from src.rbac.repositories.permission_rep import PermissionRepository
@@ -47,6 +54,11 @@ class DBManager:
         self.registry = RegistryRepository(self.session)
         self.contract = ContractRepository(self.session)
         self.act = ActRepository(self.session)
+        self.hr_department = HrDepartmentRepository(self.session)
+        self.hr_position = HrPositionRepository(self.session)
+        self.hr_employee = HrEmployeeRepository(self.session)
+        self.hr_file = HrEmployeeFileRepository(self.session)
+        self.hr_audit = HrAuditLogRepository(self.session)
 
         return self
 

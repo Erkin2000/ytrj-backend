@@ -777,3 +777,101 @@ class ActNotApproverException(ForbiddenException):
 
 class ActContentChangedException(ConflictException):
     message = "The report content no longer matches what the contractor signed"
+
+
+# ---------- кадры (HR) ----------
+
+
+class HrDepartmentNotFoundException(NotFoundException):
+    message = "Department not found"
+    field = "department_id"
+
+
+class HrDepartmentInUseException(ConflictException):
+    message = "The department has employees, positions or sub-departments"
+
+
+class HrDepartmentCycleException(BadRequestException):
+    message = "A department cannot be placed inside itself or its sub-department"
+    field = "parent_id"
+
+
+class HrPositionNotFoundException(NotFoundException):
+    message = "Position not found"
+    field = "position_id"
+
+
+class HrPositionInUseException(ConflictException):
+    message = "The position is assigned to employees"
+
+
+class HrEmployeeNotFoundException(NotFoundException):
+    message = "Employee not found"
+
+
+class HrEmployeePinflTakenException(ConflictException):
+    message = "An employee with this PINFL already exists"
+    field = "pinfl"
+
+
+class HrEmployeeUserTakenException(ConflictException):
+    message = "This user account is already linked to another employee"
+    field = "user_id"
+
+
+class HrEmployeeUserNotFoundException(NotFoundException):
+    message = "User account not found"
+    field = "user_id"
+
+
+class HrContractNotFoundException(NotFoundException):
+    message = "Contract not found"
+    field = "contract_id"
+
+
+class HrEmployeeFileNotFoundException(NotFoundException):
+    message = "Employee file not found"
+
+
+class HrInvalidFileException(BadRequestException):
+    message = "Unsupported file: allowed DOCX, XLSX, PDF, JPEG, PNG (no macros)"
+    field = "file"
+
+
+class HrFileTooLargeException(BadRequestException):
+    message = "File is too large"
+    field = "file"
+
+
+class HrEncryptionNotConfiguredException(ApiException):
+    status_code = 503
+    message = "Passport data encryption is not configured on the server (HR_ENCRYPTION_KEY)"
+
+
+class HrNotEmployeeException(ForbiddenException):
+    message = "Your account is not linked to an employee record"
+
+
+# ---------- мониторинг «Кўмак» (Google Sheets) ----------
+
+
+class MonitoringSourceUnavailableException(ApiException):
+    status_code = 503
+    message = "Monitoring data source (Google Sheets) is unavailable"
+
+
+class MonitoringClientNotFoundException(NotFoundException):
+    message = "Client not found in the monitoring sheet"
+
+
+class HrImportNoTableException(BadRequestException):
+    message = (
+        "No employee table found: the file needs a header row with a full-name column "
+        "(F.I.Sh. / ФИО) and at least one more known column"
+    )
+    field = "file"
+
+
+class HrImportTooManyRowsException(BadRequestException):
+    message = "Too many rows: at most 2000 employees per file"
+    field = "file"
