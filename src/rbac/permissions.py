@@ -36,6 +36,16 @@ class Module(StrEnum):
     ACTS = "acts"
     ACT_REVIEW = "act_review"
     ACT_SIGNING = "act_signing"
+    HR_EMPLOYEES = "hr_employees"
+    HR_PII = "hr_pii"
+    HR_FILES = "hr_files"
+    HR_DOCUMENTS = "hr_documents"
+    HR_TEMPLATES = "hr_templates"
+    HR_TASKS = "hr_tasks"
+    HR_ATTENDANCE = "hr_attendance"
+    HR_AI = "hr_ai"
+    HR_SETTINGS = "hr_settings"
+    MONITORING = "monitoring"
 
 
 class Action(StrEnum):
@@ -71,6 +81,16 @@ MODULE_NAMES: dict[Module, str] = {
     Module.ACTS: "Мои акты выполненных работ",
     Module.ACT_REVIEW: "Проверка актов выполненных работ",
     Module.ACT_SIGNING: "Подписание актов руководителем",
+    Module.HR_EMPLOYEES: "Кадры: сотрудники",
+    Module.HR_PII: "Кадры: паспортные данные",
+    Module.HR_FILES: "Кадры: файлы сотрудников",
+    Module.HR_DOCUMENTS: "Кадры: кадровые документы",
+    Module.HR_TEMPLATES: "Кадры: шаблоны документов",
+    Module.HR_TASKS: "Кадры: поручения",
+    Module.HR_ATTENDANCE: "Кадры: табель и Verifix",
+    Module.HR_AI: "Кадры: ИИ-ассистент",
+    Module.HR_SETTINGS: "Кадры: отделы, должности, праздники",
+    Module.MONITORING: "Мониторинг «Кўмак» (Google Sheets)",
 }
 
 ACTION_NAMES: dict[Action, str] = {
@@ -187,6 +207,35 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "Подписание актов руководителем",
         "Подпись E-IMZO актов по договорам, где он руководитель",
     ),
+    "hr_employees.create": ("Добавление сотрудников", "Новый штатный сотрудник или специалист ГПД"),
+    "hr_employees.read": ("Просмотр сотрудников", "Список и портфолио сотрудников"),
+    "hr_employees.update": ("Изменение сотрудников", "Данные, объективка, обязанности, импорт"),
+    "hr_employees.delete": ("Удаление сотрудников", "Удаление карточки сотрудника"),
+    "hr_pii.read": ("Просмотр паспортных данных", "Паспорт сотрудника; каждый просмотр в журнале"),
+    "hr_pii.update": ("Изменение паспортных данных", "Ввод и изменение паспорта сотрудника"),
+    "hr_files.create": ("Загрузка файлов сотрудников", "Дипломы, сертификаты, сканы"),
+    "hr_files.read": ("Скачивание файлов сотрудников", "Просмотр и скачивание файлов"),
+    "hr_files.delete": ("Удаление файлов сотрудников", "Удаление файла сотрудника"),
+    "hr_documents.create": ("Формирование кадровых документов", "Договоры, приказы, табели"),
+    "hr_documents.read": ("Просмотр кадровых документов", "Журнал и скачивание документов"),
+    "hr_documents.delete": ("Удаление кадровых документов", "Удаление сформированного документа"),
+    "hr_templates.create": ("Добавление шаблонов", "Загрузка шаблона Word / Excel"),
+    "hr_templates.read": ("Просмотр шаблонов", "Каталог шаблонов документов"),
+    "hr_templates.update": ("Изменение шаблонов", "Замена файла и полей шаблона"),
+    "hr_templates.delete": ("Удаление шаблонов", "Удаление своего шаблона"),
+    "hr_tasks.create": ("Создание поручений", "Новое поручение сотруднику или отделу"),
+    "hr_tasks.read": ("Просмотр поручений", "Поручения и дашборд исполнения"),
+    "hr_tasks.update": ("Изменение поручений", "Срок, исполнитель, статус, процент"),
+    "hr_tasks.delete": ("Удаление поручений", "Удаление поручения"),
+    "hr_attendance.read": ("Просмотр табеля", "Посещаемость и табель"),
+    "hr_attendance.update": ("Изменение табеля", "Синхронизация с Verifix и ручные правки"),
+    "hr_ai.create": ("ИИ-ассистент кадров", "Команды текстом и голосом, генерация по образцу"),
+    "hr_settings.read": ("Просмотр справочников кадров", "Отделы, должности, праздники"),
+    "hr_settings.update": ("Изменение справочников кадров", "Отделы, должности, праздники"),
+    "monitoring.read": (
+        "Просмотр мониторинга «Кўмак»",
+        "Портфель, оплаты, просрочка и заёмщики из Google Sheets",
+    ),
 }
 
 
@@ -197,8 +246,25 @@ class RoleCode(StrEnum):
     COUNCIL_MEMBER = "COUNCIL_MEMBER"
     MARKETING = "MARKETING"
     CONTRACTOR = "CONTRACTOR"
+    HR_MANAGER = "HR_MANAGER"
+    HR_OPERATOR = "HR_OPERATOR"
+    EMPLOYEE = "EMPLOYEE"
     APPLICANT = "APPLICANT"
 
+
+HR_MANAGER_PERMISSIONS: list[str] = [code for code in PERMISSIONS if code.startswith("hr_")]
+HR_OPERATOR_PERMISSIONS: list[str] = [
+    code
+    for code in HR_MANAGER_PERMISSIONS
+    if not code.startswith(("hr_pii.", "hr_settings.update", "hr_templates.delete"))
+    and code
+    not in {
+        "hr_employees.delete",
+        "hr_files.delete",
+        "hr_documents.delete",
+        "hr_attendance.update",
+    }
+]
 
 # Системные роли создаются миграцией. code -> (name, description, is_superuser, permissions)
 ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
@@ -321,6 +387,24 @@ ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
             "acts.update",
             "acts.delete",
         ],
+    ),
+    RoleCode.HR_MANAGER: (
+        "Кадровик",
+        "Кадры: сотрудники, паспортные данные, документы, шаблоны, поручения, табель, ИИ",
+        False,
+        HR_MANAGER_PERMISSIONS,
+    ),
+    RoleCode.HR_OPERATOR: (
+        "Оператор кадров",
+        "Ввод данных сотрудников и формирование документов, без паспортных данных",
+        False,
+        HR_OPERATOR_PERMISSIONS,
+    ),
+    RoleCode.EMPLOYEE: (
+        "Сотрудник",
+        "Личный кабинет staff.yoshlarfondi.uz: свой профиль, поручения, документы, табель",
+        False,
+        [],
     ),
     RoleCode.APPLICANT: (
         "Заявитель",

@@ -27,6 +27,7 @@ FastAPI asosidagi modulli monolit. Joriy modullar:
 - **news** — sayt yangiliklari, rasm bilan: darhol yoki tanlangan vaqtda eʼlon qilish; marketing yuritadi.
 - **website** — saytdagi tadbirlar, «Biz haqimizda», Kengash aʼzolari va rahbariyat; marketing yuritadi.
 - **act** — ijrochilar shartnomalari va bajarilgan ishlar dalolatnomalari: ijrochi va rahbarning E-IMZO imzosi, QR orqali tekshirish.
+- **hr** — kadrlar: boʻlimlar, lavozimlar, xodimlar (shtat va FHSH), portfolio, pasport (shifrlash, koʻrishlar jurnali), fayllar.
 
 Barcha javoblar yagona formatda: `{"success": bool, "message": str, "data": ...}`.
 Avtorizatsiya: `Authorization: Bearer <access_token>` sarlavhasi.
@@ -885,7 +886,86 @@ ACT_UZ: dict[str, str] = {
     "Что исправить: увидит исполнитель.": "Nimani tuzatish kerak: ijrochi koʻradi.",
 }
 
+HR_UZ: dict[str, str] = {
+    "XLSX — первый лист с шапкой, DOCX — первая таблица с шапкой. Шапка: столбец Ф.И.О. и ещё хотя бы один узнаваемый (ПИНФЛ, телефон, отдел, должность, дата приёма…), на узбекском, русском или английском. Сотрудник ищется по ПИНФЛ: `action` = create / update / skip.": "XLSX — sarlavhali birinchi varaq, DOCX — sarlavhali birinchi jadval. Sarlavha: F.I.Sh. ustuni va yana kamida bitta taniladigan ustun (JShShIR, telefon, boʻlim, lavozim, ishga kirgan sana…), oʻzbek, rus yoki ingliz tilida. Xodim JShShIR boʻyicha qidiriladi: `action` = create / update / skip.",
+    "Импорт сотрудников: загрузить выбранные строки": "Xodimlarni import qilish: tanlangan qatorlarni yuklash",
+    "Импорт сотрудников: разбор файла Excel / Word без сохранения": "Xodimlarni import qilish: Excel / Word faylini saqlamasdan tahlil qilish",
+    "Название должности.": "Lavozim nomi.",
+    "Название отдела.": "Boʻlim nomi.",
+    "Номер строки в файле (для сообщений).": "Fayldagi qator raqami (xabarlar uchun).",
+    "Обновлять сотрудников, найденных по ПИНФЛ (пустые ячейки не стирают данные).": "JShShIR boʻyicha topilgan xodimlarni yangilash (boʻsh kataklar maʼlumotni oʻchirmaydi).",
+    "Создавать отделы и должности, которых нет в справочнике.": "Maʼlumotnomada yoʻq boʻlim va lavozimlarni yaratish.",
+    "Строка импорта после разбора файла: значения уже приведены к типам, ссылки — по названию.": "Fayl tahlilidan keyingi import qatori: qiymatlar turlarga keltirilgan, havolalar — nomi boʻyicha.",
+    "Строки из предпросмотра (можно исправить и убрать лишние). Загружаются одной транзакцией; строки с ошибками пропускаются и возвращаются в `skipped`. При обновлении пустые ячейки не стирают данные сотрудника.": "Oldindan koʻrishdagi qatorlar (tuzatish va keraksizlarini olib tashlash mumkin). Bitta tranzaksiyada yuklanadi; xatoli qatorlar oʻtkazib yuboriladi va `skipped` da qaytariladi. Yangilashda boʻsh kataklar xodim maʼlumotlarini oʻchirmaydi.",
+    "Тип для строк без столбца «тип».": "«Turi» ustuni boʻlmagan qatorlar uchun tur.",
+    "create — новый сотрудник, update — найден по ПИНФЛ, skip — ошибки.": "create — yangi xodim, update — JShShIR boʻyicha topilgan, skip — xatolar.",
+    "xlsx или docx.": "xlsx yoki docx.",
+    "Лист Excel / таблица Word, откуда взяты строки.": "Qatorlar olingan Excel varagʻi / Word jadvali.",
+    "Поле → заголовок столбца в файле.": "Maydon → fayldagi ustun sarlavhasi.",
+    "Столбцы, которые не удалось сопоставить.": "Moslab boʻlmagan ustunlar.",
+    "Отделы, которых ещё нет в справочнике.": "Maʼlumotnomada hali yoʻq boʻlimlar.",
+    "Должности, которых ещё нет в справочнике.": "Maʼlumotnomada hali yoʻq lavozimlar.",
+    "[{row, errors}] — строки, которые не загружены.": "[{row, errors}] — yuklanmagan qatorlar.",
+    "Кадры (HR)": "Kadrlar (HR)",
+    "Отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал просмотров), файлы сотрудников (права hr_*).": "Boʻlimlar, lavozimlar, xodimlar (shtat va FHSH), portfolio, pasport (shifrlash, koʻrishlar jurnali), xodim fayllari (hr_* huquqlari).",
+    "Отделы (с числом работающих сотрудников)": "Boʻlimlar (ishlayotgan xodimlar soni bilan)",
+    "Создать отдел": "Boʻlim yaratish",
+    "Изменить отдел": "Boʻlimni oʻzgartirish",
+    "Удалить отдел без сотрудников, должностей и подотделов": "Xodimlari, lavozimlari va quyi boʻlimlari yoʻq boʻlimni oʻchirish",
+    "Должности": "Lavozimlar",
+    "Создать должность": "Lavozim yaratish",
+    "Изменить должность": "Lavozimni oʻzgartirish",
+    "Удалить должность, не назначенную сотрудникам": "Xodimlarga tayinlanmagan lavozimni oʻchirish",
+    "Сотрудники: штат (STAFF) и специалисты ГПД (FHSH)": "Xodimlar: shtat (STAFF) va FHSH mutaxassislari (FHSH)",
+    "Поиск `q` — по Ф.И.О., ПИНФЛ, телефону, email.": "`q` qidiruvi — F.I.Sh., JSHSHIR, telefon, email boʻyicha.",
+    "Добавить сотрудника": "Xodim qoʻshish",
+    "Карточка сотрудника": "Xodim kartochkasi",
+    "Изменить карточку, объективку или обязанности": "Kartochka, obyektivka yoki vazifalarni oʻzgartirish",
+    "Списки (`education`, `experience`, `languages`, `duties`) заменяются целиком.": "Roʻyxatlar (`education`, `experience`, `languages`, `duties`) toʻliq almashtiriladi.",
+    "Удалить сотрудника вместе с файлами": "Xodimni fayllari bilan birga oʻchirish",
+    "Уволенного сотрудника лучше не удалять, а перевести в `status=DISMISSED`.": "Ishdan boʻshagan xodimni oʻchirmasdan, `status=DISMISSED` holatiga oʻtkazgan maʼqul.",
+    "Портфолио: карточка, объективка, обязанности, паспорт (маска), файлы": "Portfolio: kartochka, obyektivka, vazifalar, pasport (niqoblangan), fayllar",
+    "`passport` — только с правом `hr_pii.read` (серия и номер замаскированы); `files` — только с правом `hr_files.read`.": "`passport` — faqat `hr_pii.read` huquqi bilan (seriya va raqam niqoblangan); `files` — faqat `hr_files.read` huquqi bilan.",
+    "Журнал: кто смотрел паспорт, скачивал файлы, менял карточку": "Jurnal: kim pasportni koʻrgan, fayllarni yuklab olgan, kartochkani oʻzgartirgan",
+    "Паспорт полностью (просмотр пишется в журнал)": "Pasport toʻliq (koʻrish jurnalga yoziladi)",
+    "Ввести или заменить паспорт (хранится в зашифрованном виде)": "Pasportni kiritish yoki almashtirish (shifrlangan holda saqlanadi)",
+    "Фото сотрудника (JPEG / PNG)": "Xodim rasmi (JPEG / PNG)",
+    "Фото сотрудника (файл)": "Xodim rasmi (fayl)",
+    "Файлы сотрудника: дипломы, сертификаты, сканы": "Xodim fayllari: diplomlar, sertifikatlar, skanlar",
+    "Загрузить файл сотрудника": "Xodim faylini yuklash",
+    "PDF, DOCX, XLSX, JPEG, PNG до `HR_FILE_MAX_SIZE_MB`. Проверяется содержимое; документы с макросами и архивы-бомбы отклоняются. Файл хранится в закрытом каталоге.": "PDF, DOCX, XLSX, JPEG, PNG, `HR_FILE_MAX_SIZE_MB` gacha. Mazmuni tekshiriladi; makrosli hujjatlar va arxiv-bombalar rad etiladi. Fayl yopiq katalogda saqlanadi.",
+    "Скачать файл сотрудника (пишется в журнал)": "Xodim faylini yuklab olish (jurnalga yoziladi)",
+    "Удалить файл сотрудника": "Xodim faylini oʻchirish",
+    "JPEG или PNG.": "JPEG yoki PNG.",
+    "Вышестоящий отдел.": "Yuqori turuvchi boʻlim.",
+    "Руководитель отдела.": "Boʻlim rahbari.",
+    "Договор ГПД из модуля актов.": "Dalolatnomalar modulidagi FHSH shartnomasi.",
+    "Учётная запись для входа на staff.yoshlarfondi.uz.": "staff.yoshlarfondi.uz ga kirish uchun hisob.",
+    "STAFF — штат, FHSH — специалист по договору ГПД.": "STAFF — shtat, FHSH — fuqarolik-huquqiy shartnoma boʻyicha mutaxassis.",
+    "Штатный сотрудник или специалист по гражданско-правовому договору (FHSH / ГПД).": "Shtat xodimi yoki fuqarolik-huquqiy shartnoma (FHSH) boʻyicha mutaxassis.",
+    "Пусто — по н.в.": "Boʻsh — hozirgacha.",
+    "null — нет права hr_pii.read.": "null — hr_pii.read huquqi yoʻq.",
+    "null — нет права hr_files.read.": "null — hr_files.read huquqi yoʻq.",
+    "В портфолио — только маска; полностью — отдельным запросом (пишется в журнал).": "Portfolioda — faqat niqob; toʻliq — alohida soʻrov bilan (jurnalga yoziladi).",
+}
+
+MONITORING_UZ: dict[str, str] = {
+    "Мониторинг «Кўмак»": "«Koʻmak» monitoringi",
+    "Портфель, оплаты, просрочка, статусы мониторинга и заёмщики проекта «Кўмак» из Google Sheets (право monitoring.read).": "«Koʻmak» loyihasi boʻyicha portfel, toʻlovlar, qarzdorlik, monitoring holatlari va qarz oluvchilar — Google Sheets dan (monitoring.read huquqi).",
+    "Итоги «Кўмак»: портфель, оплаты, просрочка, статусы мониторинга, риски, регионы": "«Koʻmak» jamlanmasi: portfel, toʻlovlar, qarzdorlik, monitoring holatlari, risklar, hududlar",
+    "Цифры из Google Sheets; таблица перечитывается не чаще раза в MONITORING_CACHE_SECONDS. Фильтр по вилояту добавляет разрез по туманам. `source.stale=true` — Google не ответил, показаны прошлые данные.": "Raqamlar Google Sheets dan; jadval MONITORING_CACHE_SECONDS da bir martadan koʻp oʻqilmaydi. Viloyat boʻyicha filtr tumanlar kesimini qoʻshadi. `source.stale=true` — Google javob bermadi, oldingi maʼlumotlar koʻrsatilgan.",
+    "Перечитать таблицу Google Sheets сейчас и вернуть итоги": "Google Sheets jadvalini hozir qayta oʻqish va jamlanmani qaytarish",
+    "Не дожидаясь срока кэша. Если Google не ответил — 503, прошлые данные остаются.": "Kesh muddatini kutmasdan. Google javob bermasa — 503, oldingi maʼlumotlar saqlanadi.",
+    "Заёмщики «Кўмак»: поиск, фильтры по региону, статусу, риску, просрочке": "«Koʻmak» qarz oluvchilari: qidiruv, hudud, holat, risk va qarzdorlik boʻyicha filtrlar",
+    "По умолчанию — по убыванию задолженности. `per_page` — до 100 (по умолчанию 20).": "Odatiy holatda — qarzdorlik kamayishi boʻyicha. `per_page` — 100 gacha (odatiy 20).",
+    "Карточка заёмщика «Кўмак»: договор, график, просрочка и платежи": "«Koʻmak» qarz oluvchisi kartochkasi: shartnoma, jadval, qarzdorlik va toʻlovlar",
+    "`number` — номер строки «№» из таблицы (например, 100001).": "`number` — jadvaldagi «№» qator raqami (masalan, 100001).",
+    "Вывод мониторинга (колонка Xulosa).": "Monitoring xulosasi (Xulosa ustuni).",
+}
+
 UZ.update(ACT_UZ)
+UZ.update(HR_UZ)
+UZ.update(MONITORING_UZ)
 
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 

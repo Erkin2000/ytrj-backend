@@ -30,6 +30,8 @@ from src.common.swagger.i18n import DESCRIPTION_UZ, translate_openapi
 from src.common.swagger.openapi import restore_nulls
 from src.config import settings
 from src.faq.apis import faq_api
+from src.hr.apis import hr_api
+from src.monitoring.apis import monitoring_api
 from src.news.apis import news_api
 from src.news.telegram.poller import telegram_poller
 from src.product.apis import fund_category_api, fund_product_api, product_api
@@ -52,6 +54,7 @@ Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
 - **news** — новости сайта с фото: публикация сразу или в выбранное время; ведёт маркетинг.
 - **website** — события, «О нас», члены Совета, руководство, контакты (телефон, email) и отзывы на сайте; ведёт маркетинг.
 - **act** — договоры исполнителей и акты выполненных работ: подпись E-IMZO исполнителя и руководителя, проверка по QR.
+- **hr** — кадры: отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал просмотров), файлы.
 
 Все ответы имеют единый формат `{"success": bool, "message": str, "data": ...}`.
 Авторизация: заголовок `Authorization: Bearer <access_token>`.
@@ -162,6 +165,20 @@ TAGS_METADATA = [
     {
         "name": "Отзывы: управление (маркетинг)",
         "description": "Отзывы: фото, Ф.И.О. и текст на трёх языках, порядок, показ (права testimonials.*).",
+    },
+    {
+        "name": "Кадры (HR)",
+        "description": (
+            "Отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал "
+            "просмотров), файлы сотрудников (права hr_*)."
+        ),
+    },
+    {
+        "name": "Мониторинг «Кўмак»",
+        "description": (
+            "Портфель, оплаты, просрочка, статусы мониторинга и заёмщики проекта «Кўмак» из "
+            "Google Sheets (право monitoring.read)."
+        ),
     },
 ]
 
@@ -290,6 +307,8 @@ app.include_router(contract_api.my_router, prefix=API_PREFIX)
 app.include_router(my_act_api.router, prefix=API_PREFIX)
 app.include_router(fund_act_api.router, prefix=API_PREFIX)
 app.include_router(act_verify_api.api_router, prefix=API_PREFIX)
+app.include_router(hr_api.router, prefix=API_PREFIX)
+app.include_router(monitoring_api.router, prefix=API_PREFIX)
 
 # Веб-страницы входа через YIA Portal (вне /api/v1, без OpenAPI)
 app.include_router(sso_web_api.router)

@@ -104,6 +104,18 @@ class Settings(BaseSettings):
     ACT_MAX_ATTACHMENTS: int = 30
     ACT_MAX_ITEMS: int = 60
 
+    # ---------- кадры (HR) ----------
+    # Ключ Fernet для шифрования паспортных данных сотрудников в БД (44 символа base64).
+    # Сгенерировать: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    # Пустой ключ — паспортные данные нельзя сохранить (API вернёт ошибку конфигурации).
+    # Ключ нельзя менять без перешифровки: старые паспорта перестанут читаться.
+    HR_ENCRYPTION_KEY: str = ""
+    # Файлы сотрудников (дипломы, сертификаты, сканы) и загружаемые Word / Excel.
+    HR_FILE_MAX_SIZE_MB: int = 15
+    # Защита от zip-бомб в .docx / .xlsx: предел распакованного размера и числа файлов.
+    HR_ZIP_MAX_UNCOMPRESSED_MB: int = 100
+    HR_ZIP_MAX_ENTRIES: int = 2000
+
     # ---------- бюллетени Совета ----------
     # Адрес страницы проверки, на который ведёт QR-код: <BULLETIN_VERIFY_BASE_URL>/<public_id>.
     # По умолчанию — встроенная страница backend (GET /bulletins/verify/{public_id}).
@@ -129,6 +141,21 @@ class Settings(BaseSettings):
     @property
     def telegram_channels(self) -> set[str]:
         return {c.strip().lower() for c in self.TELEGRAM_CHANNELS.split(",") if c.strip()}
+
+    # ---------- мониторинг «Кўмак» из Google Sheets ----------
+    # Ключ JSON сервисного аккаунта Google; таблица расшарена на его client_email (Читатель).
+    # Путь относительный — от корня проекта. Ключ не коммитится (secrets/ в .gitignore).
+    GOOGLE_SA_KEY_PATH: str = "secrets/google-sa.json"
+    GOOGLE_SHEETS_TIMEOUT_SECONDS: float = 30.0
+    # Таблица «Komak hisobot tulovlar va monitoring».
+    KOMAK_SHEET_ID: str = "1QRRkQI0hqcbpz91RcaFaqgQ90jbmXBYIVlEHjwXs_eY"
+    # Сколько секунд держать прочитанные данные в памяти до следующего чтения таблицы.
+    MONITORING_CACHE_SECONDS: int = 600
+
+    @property
+    def google_sa_key_path(self) -> Path:
+        path = Path(self.GOOGLE_SA_KEY_PATH)
+        return path if path.is_absolute() else BASE_DIR / path
 
     # Режим скоринга KATM, пока нет реальной интеграции:
     #   auto_pass       — каждая отправленная заявка проходит скоринг;
