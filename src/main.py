@@ -38,6 +38,7 @@ from src.product.apis import fund_category_api, fund_product_api, product_api
 from src.rbac.apis import permission_api, role_api
 from src.registry.apis import public_analytics_api, registry_api
 from src.website.apis import website_api
+from src.yangi_avlod.apis import yangi_avlod_api
 
 DESCRIPTION = """
 Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
@@ -309,6 +310,8 @@ app.include_router(fund_act_api.router, prefix=API_PREFIX)
 app.include_router(act_verify_api.api_router, prefix=API_PREFIX)
 app.include_router(hr_api.router, prefix=API_PREFIX)
 app.include_router(monitoring_api.router, prefix=API_PREFIX)
+app.include_router(yangi_avlod_api.public_router, prefix=API_PREFIX)
+app.include_router(yangi_avlod_api.router, prefix=API_PREFIX)
 
 # Веб-страницы входа через YIA Portal (вне /api/v1, без OpenAPI)
 app.include_router(sso_web_api.router)

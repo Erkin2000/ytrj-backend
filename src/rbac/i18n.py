@@ -515,6 +515,24 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
             "Portfolio, payments, arrears and borrowers from Google Sheets",
         ),
     },
+    "yangi_avlod.read": {
+        "uz": (
+            "«Yangi avlod» arizalarini koʻrish",
+            "Saytdagi «Bizga qoʻshiling» arizalari: F.I.Sh., telefon, oʻzi va biznesi haqida",
+        ),
+        "en": (
+            "View «Yangi avlod» requests",
+            "«Join us» requests from the website: name, phone, about the person and the business",
+        ),
+    },
+    "yangi_avlod.update": {
+        "uz": ("«Yangi avlod» arizalarini koʻrib chiqish", "Ariza holati va xodim izohi"),
+        "en": ("Process «Yangi avlod» requests", "Request status and staff note"),
+    },
+    "yangi_avlod.delete": {
+        "uz": ("«Yangi avlod» arizalarini oʻchirish", "Arizani oʻchirish (spam, takror)"),
+        "en": ("Delete «Yangi avlod» requests", "Delete a request (spam, duplicate)"),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {
@@ -563,6 +581,10 @@ MODULE_I18N: dict[str, dict[str, str]] = {
     Module.MONITORING: {
         "uz": "«Koʻmak» monitoringi (Google Sheets)",
         "en": "Komak monitoring (Google Sheets)",
+    },
+    Module.YANGI_AVLOD: {
+        "uz": "«Yangi avlod tadbirkorlari» arizalari",
+        "en": "«Yangi avlod tadbirkorlari» requests",
     },
 }
 

@@ -422,6 +422,10 @@ class TestimonialPhotoNotFoundException(NotFoundException):
     message = "Testimonial photo not found"
 
 
+class YangiAvlodRequestNotFoundException(NotFoundException):
+    message = "Request not found"
+
+
 class SiteContactEmptyException(BadRequestException):
     message = "Contact needs a phone or an email"
     field = "phone"

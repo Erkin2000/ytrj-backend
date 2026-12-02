@@ -46,6 +46,7 @@ class Module(StrEnum):
     HR_AI = "hr_ai"
     HR_SETTINGS = "hr_settings"
     MONITORING = "monitoring"
+    YANGI_AVLOD = "yangi_avlod"
 
 
 class Action(StrEnum):
@@ -91,6 +92,7 @@ MODULE_NAMES: dict[Module, str] = {
     Module.HR_AI: "Кадры: ИИ-ассистент",
     Module.HR_SETTINGS: "Кадры: отделы, должности, праздники",
     Module.MONITORING: "Мониторинг «Кўмак» (Google Sheets)",
+    Module.YANGI_AVLOD: "Заявки «Yangi avlod tadbirkorlari»",
 }
 
 ACTION_NAMES: dict[Action, str] = {
@@ -236,6 +238,15 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "Просмотр мониторинга «Кўмак»",
         "Портфель, оплаты, просрочка и заёмщики из Google Sheets",
     ),
+    "yangi_avlod.read": (
+        "Просмотр заявок «Yangi avlod»",
+        "Заявки «Bizga qo'shiling» с сайта: Ф.И.О., телефон, о себе и о бизнесе",
+    ),
+    "yangi_avlod.update": (
+        "Обработка заявок «Yangi avlod»",
+        "Статус заявки и заметка сотрудника",
+    ),
+    "yangi_avlod.delete": ("Удаление заявок «Yangi avlod»", "Удаление заявки (спам, дубль)"),
 }
 
 
@@ -375,6 +386,9 @@ ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
             "testimonials.read",
             "testimonials.update",
             "testimonials.delete",
+            "yangi_avlod.read",
+            "yangi_avlod.update",
+            "yangi_avlod.delete",
         ],
     ),
     RoleCode.CONTRACTOR: (
