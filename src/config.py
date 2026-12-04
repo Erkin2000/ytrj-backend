@@ -94,6 +94,54 @@ class Settings(BaseSettings):
     EIMZO_CLIENT_SECRET: str = ""
     EIMZO_TIMEOUT_SECONDS: float = 10.0
 
+    # ---------- интеграция заявок с YIA Portal (YIA_ARIZALAR_API.md) ----------
+    # Push: каждая созданная / изменённая / удалённая заявка отправляется порталу
+    # POST {YIA_API_URL}{YIA_APPLICATIONS_PUSH_URL}. Токен — тот же client_credentials
+    # партнёрского шлюза, что и у E-IMZO; пустые YIA_* — берутся значения EIMZO_*.
+    YIA_API_URL: str = ""
+    YIA_CLIENT_ID: str = ""
+    YIA_CLIENT_SECRET: str = ""
+    # Путь на портале (или абсолютный URL); окончательный адрес портал подтверждает на тесте.
+    YIA_APPLICATIONS_PUSH_URL: str = "/api/v1/partner-applications/push"
+    # Включается только после подтверждения портала. Выключено — очередь push очищается,
+    # чтобы после включения не ушли старые изменения (их портал забирает через list).
+    YIA_APPLICATIONS_PUSH_ENABLED: bool = False
+    # Фоновая задача очереди push в lifespan (выключается в тестах).
+    YIA_PUSH_WORKER_ENABLED: bool = True
+    YIA_PUSH_INTERVAL_SECONDS: int = 10
+    YIA_PUSH_BATCH_SIZE: int = 20
+    YIA_PUSH_CONNECT_TIMEOUT_SECONDS: float = 5.0
+    YIA_PUSH_READ_TIMEOUT_SECONDS: float = 15.0
+    # List: GET /api/v1/yia/applications — ключ портала (хэш в таблице yia_api_keys)
+    # и IP-адреса серверов портала (IP или CIDR через запятую). Пусто — доступ закрыт (403).
+    YIA_LIST_ALLOWED_IPS: str = ""
+    YIA_LIST_RATE_LIMIT_PER_MINUTE: int = 120
+    # Внешний адрес этого API: из него строятся ссылки attachments[].url.
+    YIA_PUBLIC_BASE_URL: str = "https://api.yoshlarfondi.uz"
+
+    @property
+    def yia_api_url(self) -> str:
+        return (self.YIA_API_URL or self.EIMZO_API_URL).rstrip("/")
+
+    @property
+    def yia_client_id(self) -> str:
+        return self.YIA_CLIENT_ID or self.EIMZO_CLIENT_ID
+
+    @property
+    def yia_client_secret(self) -> str:
+        return self.YIA_CLIENT_SECRET or self.EIMZO_CLIENT_SECRET
+
+    @property
+    def yia_push_url(self) -> str:
+        path = self.YIA_APPLICATIONS_PUSH_URL
+        if path.startswith(("http://", "https://")):
+            return path
+        return f"{self.yia_api_url}{path}"
+
+    @property
+    def yia_list_allowed_ips(self) -> list[str]:
+        return [ip.strip() for ip in self.YIA_LIST_ALLOWED_IPS.split(",") if ip.strip()]
+
     # ---------- акты выполненных работ (dalolatnoma) ----------
     # Адрес страницы проверки акта по QR: <ACT_VERIFY_BASE_URL>/<public_id>
     # (встроенная страница backend: GET /acts/verify/{public_id}).

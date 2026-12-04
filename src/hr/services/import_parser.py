@@ -63,6 +63,16 @@ HEADER_ALIASES: dict[str, tuple[str, ...]] = {
         "ishgakirgan",
     ),
     "salary": ("maosh", "oylik", "oylikmaosh", "salary", "оклад", "зарплата", "lavozimmaoshi"),
+    "rate": ("stavka", "ставка", "rate", "shtatbirligi"),
+    "dismissal_date": (
+        "ishdanbushagansana",
+        "ishdanboshagansana",
+        "dismissaldate",
+        "датаувольнения",
+        "boshatilgansana",
+    ),
+    "education": ("malumoti", "malumot", "education", "образование", "mutaxassisligivamalumoti"),
+    "notes": ("izoh", "izohlar", "notes", "note", "примечание", "eslatma"),
     "passport_series_number": (
         "pasport",
         "passport",
@@ -168,6 +178,15 @@ def parse_salary(value: object) -> Decimal | None:
         raise ValueError(str(value)) from exc
 
 
+def parse_rate(value: object) -> Decimal | None:
+    rate = parse_salary(value)
+    if rate is None:
+        return None
+    if not Decimal("0") < rate <= Decimal("2"):
+        raise ValueError(str(value))
+    return rate
+
+
 def parse_pinfl(value: object) -> str:
     digits = re.sub(r"\D", "", _text(value) or "")
     if len(digits) != 14:
@@ -190,6 +209,8 @@ def parse_phone(value: object) -> str | None:
 PARSERS = {
     "birth_date": parse_date,
     "hire_date": parse_date,
+    "dismissal_date": parse_date,
+    "rate": parse_rate,
     "kind": parse_kind,
     "status": parse_status,
     "gender": parse_gender,
@@ -200,6 +221,8 @@ PARSERS = {
 ERROR_TEXT = {
     "birth_date": "Unrecognized date of birth",
     "hire_date": "Unrecognized hire date",
+    "dismissal_date": "Unrecognized dismissal date",
+    "rate": "Rate must be a number above 0 and up to 2 (1 — full, 0.5 — half)",
     "kind": "Unrecognized employee type (expected staff / FHSH)",
     "status": "Unrecognized status",
     "gender": "Unrecognized gender",
@@ -231,6 +254,8 @@ def convert_row(cells: dict[str, object], row_number: int) -> tuple[dict, list[s
         ("position", 255),
         ("email", 255),
         ("inn", 20),
+        ("education", 255),
+        ("notes", 5000),
     ):
         if values.get(field) and len(values[field]) > limit:
             values[field] = values[field][:limit]

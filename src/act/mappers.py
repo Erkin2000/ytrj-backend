@@ -38,6 +38,7 @@ def map_contract(contract: ContractORM, acts_count: int = 0) -> ContractDTO:
         approver_name=contract.approver_name,
         approver_title=contract.approver_title,
         status=contract.status,
+        tasks=contract.tasks or [],
         acts_count=acts_count,
         created_at=contract.created_at,
     )
