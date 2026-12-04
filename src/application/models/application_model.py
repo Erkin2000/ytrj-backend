@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -39,6 +40,8 @@ if TYPE_CHECKING:
 
 class ApplicationORM(TimestampMixin, Base):
     __tablename__ = "applications"
+    # Keyset-выборка list для YIA Portal: ORDER BY updated_at, id.
+    __table_args__ = (Index("ix_applications_updated_at_id", "updated_at", "id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)

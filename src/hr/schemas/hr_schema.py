@@ -276,6 +276,12 @@ class ImportRowDTO(BaseModel):
     position: str | None = Field(default=None, description="Название должности.")
     hire_date: date | None = None
     salary: Decimal | None = None
+    rate: Decimal | None = Field(default=None, gt=0, le=2, max_digits=4, decimal_places=2)
+    dismissal_date: date | None = None
+    education: str | None = Field(
+        default=None, max_length=255, description="Маълумоти одной строкой → запись объективки."
+    )
+    notes: str | None = Field(default=None, max_length=5000)
     passport_series_number: str | None = None
 
 

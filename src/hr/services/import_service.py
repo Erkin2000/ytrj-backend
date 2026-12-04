@@ -2,6 +2,7 @@
 
 Сотрудник ищется по ПИНФЛ: найден — обновляются только заполненные в файле поля, иначе создаётся.
 Отделы и должности сопоставляются по названию без учёта регистра; отсутствующие можно создать.
+Маълумоти (образование) одной строкой становится записью объективки (заменяет прежнюю).
 Паспорт из файла сохраняется только при праве hr_pii.update (шифруется так же, как при вводе).
 """
 
@@ -50,6 +51,9 @@ PLAIN_FIELDS = (
     "address",
     "hire_date",
     "salary",
+    "rate",
+    "dismissal_date",
+    "notes",
 )
 
 
@@ -203,6 +207,8 @@ class HrImportService(BaseService):
                 continue
 
             values = {f: getattr(row, f) for f in PLAIN_FIELDS if getattr(row, f) is not None}
+            if row.education:
+                values["education"] = [{"institution": row.education}]
             if department is not None:
                 values["department_id"] = department.id
             if position is not None:

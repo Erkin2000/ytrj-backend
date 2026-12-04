@@ -120,7 +120,7 @@ def test_excel_import_preview_and_commit(client, hr_manager):
     result = data(r)
     assert result["sheet"] == "Xodimlar"
     assert result["columns"]["full_name"] == "F.I.Sh." and result["columns"]["hire_date"]
-    assert "Izoh" in result["ignored_columns"]
+    assert result["ignored_columns"] == ["№"] and result["columns"]["notes"] == "Izoh"
     rows = {row["row"]: row for row in result["rows"]}
     assert rows[3]["action"] == "create" and rows[3]["phone"] == "+998901234567"
     assert rows[3]["hire_date"] == "2024-02-01" and rows[3]["kind"] == "STAFF"
@@ -233,3 +233,50 @@ def test_operator_import_limits(client, hr_operator):
         },
     )
     assert data(r)["skipped"][0]["errors"] == ["Not in the directory: TESTI Yoʻq boʻlim"]
+
+
+def test_import_rate_education_notes_dismissal(client, hr_manager):
+    content = xlsx(
+        [
+            [
+                "F.I.Sh.",
+                "JSHSHIR",
+                "Stavka",
+                "Ma'lumoti",
+                "Izoh",
+                "Holati",
+                "Ishdan bo'shagan sana",
+            ],
+            [
+                "TESTI Yarim Stavka",
+                "99999111000011",
+                "0,5",
+                "Oliy, TDIU",
+                "Tug'ilgan joyi: X",
+                "",
+                "",
+            ],
+            ["TESTI Ketgan Xodim", "99999111000012", 1, "", "", "Ishdan bo'shagan", "04.11.2026"],
+            ["TESTI Xato Stavka", "99999111000013", "3", "", "", "", ""],
+        ]
+    )
+    result = data(preview(client, hr_manager, content, "stavka.xlsx", XLSX))
+    half, gone, bad = result["rows"]
+    assert half["rate"] == "0.50" and half["education"] == "Oliy, TDIU"
+    assert half["notes"] == "Tug'ilgan joyi: X"
+    assert gone["status"] == "DISMISSED" and gone["dismissal_date"] == "2026-11-04"
+    assert bad["action"] == "skip" and bad["errors"]
+
+    rows = [
+        {k: v for k, v in r.items() if k not in {"action", "match", "errors", "warnings"}}
+        for r in (half, gone)
+    ]
+    outcome = data(client.post("/api/v1/hr/import/commit", headers=hr_manager, json={"rows": rows}))
+    assert outcome["created"] == 2
+    employees = data(client.get("/api/v1/hr/employees?q=TESTI&per_page=50", headers=hr_manager))[
+        "items"
+    ]
+    half_id = next(e["id"] for e in employees if e["full_name"] == "TESTI Yarim Stavka")
+    card = data(client.get(f"/api/v1/hr/employees/{half_id}", headers=hr_manager))
+    assert card["rate"] == "0.50" and card["notes"] == "Tug'ilgan joyi: X"
+    assert card["education"][0]["institution"] == "Oliy, TDIU"

@@ -28,6 +28,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.act.enums import ActEventType, ActSignerRole, ActStatus, ContractStatus
@@ -55,6 +56,8 @@ class ContractORM(TimestampMixin, Base):
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    # Приложение к договору: [{work, deadline}] — задачи исполнителя и сроки их выполнения.
+    tasks: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
 
     approver_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True

@@ -39,6 +39,8 @@ from src.rbac.apis import permission_api, role_api
 from src.registry.apis import public_analytics_api, registry_api
 from src.website.apis import website_api
 from src.yangi_avlod.apis import yangi_avlod_api
+from src.yia.apis import yia_api
+from src.yia.push import yia_push_worker
 
 DESCRIPTION = """
 Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
@@ -186,8 +188,9 @@ TAGS_METADATA = [
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Фоновая отправка отложенных бюллетеней в дату отправки и опрос Telegram-канала.
-    async with bulletin_scheduler(), telegram_poller():
+    # Фоновая отправка отложенных бюллетеней в дату отправки, опрос Telegram-канала
+    # и очередь push заявок в YIA Portal.
+    async with bulletin_scheduler(), telegram_poller(), yia_push_worker():
         yield
 
 
@@ -312,6 +315,8 @@ app.include_router(hr_api.router, prefix=API_PREFIX)
 app.include_router(monitoring_api.router, prefix=API_PREFIX)
 app.include_router(yangi_avlod_api.public_router, prefix=API_PREFIX)
 app.include_router(yangi_avlod_api.router, prefix=API_PREFIX)
+# YIA Portal: list заявок и их файлы по ключу портала (не в /docs, см. YIA_ARIZALAR_API.md).
+yia_api.register(app)
 
 # Веб-страницы входа через YIA Portal (вне /api/v1, без OpenAPI)
 app.include_router(sso_web_api.router)

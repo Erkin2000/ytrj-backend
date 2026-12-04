@@ -725,6 +725,16 @@ class ContractApproverException(BadRequestException):
     field = "approver_id"
 
 
+class ContractDocxInvalidException(BadRequestException):
+    message = "The file is not a readable .docx contract"
+    field = "file"
+
+
+class ContractorPinflStaffException(ConflictException):
+    message = "This PINFL belongs to a staff account, not to a contractor"
+    field = "pinfl"
+
+
 class ContractClosedException(BadRequestException):
     message = "The contract is closed: new reports cannot be drafted or submitted"
     field = "contract_id"

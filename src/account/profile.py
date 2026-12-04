@@ -16,7 +16,12 @@ SELF_EDITABLE_FIELDS: tuple[str, ...] = (
     "date_of_birth",
 )
 
-REQUIRED_APPLICANT_FIELDS: tuple[str, ...] = SSO_MANAGED_FIELDS + SELF_EDITABLE_FIELDS
+# ИНН (STIR) физлицу не обязателен: поле можно заполнить, но профиль полон и без него.
+OPTIONAL_FIELDS: tuple[str, ...] = ("inn",)
+
+REQUIRED_APPLICANT_FIELDS: tuple[str, ...] = tuple(
+    field for field in SSO_MANAGED_FIELDS + SELF_EDITABLE_FIELDS if field not in OPTIONAL_FIELDS
+)
 
 
 def missing_profile_fields(user: UserORM) -> list[str]:

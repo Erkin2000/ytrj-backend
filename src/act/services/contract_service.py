@@ -112,6 +112,7 @@ class ContractService(BaseService):
             approver_id=approver.id,
             approver_name=data.approver_name or display_name(approver.full_name),
             approver_title=data.approver_title,
+            tasks=[task.model_dump() for task in data.tasks],
             status=ContractStatus.ACTIVE,
             created_by_id=user.id,
         )

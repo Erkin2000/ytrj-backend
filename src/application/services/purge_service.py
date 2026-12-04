@@ -15,6 +15,7 @@ import anyio
 from src.application.services.base import ApplicationBaseService
 from src.application.services.photo_storage import FieldPhotoStorage
 from src.config import settings
+from src.yia.repository import YiaApplicationRepository
 
 
 class ApplicationPurgeService(ApplicationBaseService):
@@ -24,6 +25,8 @@ class ApplicationPurgeService(ApplicationBaseService):
         application = await self.get_orm_or_404(application_id)
         extra_files = self._demand_document_files(application)
 
+        # Последняя версия для YIA Portal (is_deleted=true) — в той же транзакции.
+        await YiaApplicationRepository(self.db.session).record_tombstone(application.id)
         await self.db.application.delete(id=application.id)
         await self.db.commit()
 
