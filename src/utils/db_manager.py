@@ -23,6 +23,7 @@ from src.rbac.repositories.permission_rep import PermissionRepository
 from src.rbac.repositories.role_rep import RoleRepository
 from src.registry.repositories.registry_rep import RegistryRepository
 from src.website.repositories.website_rep import WebsiteRepository
+from src.yangi_avlod.repositories.join_request_rep import YangiAvlodRepository
 
 
 class DBManager:
@@ -51,6 +52,7 @@ class DBManager:
         self.faq = FaqRepository(self.session)
         self.news = NewsRepository(self.session)
         self.website = WebsiteRepository(self.session)
+        self.yangi_avlod = YangiAvlodRepository(self.session)
         self.registry = RegistryRepository(self.session)
         self.contract = ContractRepository(self.session)
         self.act = ActRepository(self.session)

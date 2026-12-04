@@ -62,6 +62,7 @@ from src.website.models.website_model import (
     TestimonialORM,
     TestimonialTranslationORM,
 )
+from src.yangi_avlod.models.join_request_model import YangiAvlodRequestORM
 
 __all__ = [
     "HrAuditLogORM",
@@ -120,4 +121,5 @@ __all__ = [
     "RegistryProgramORM",
     "RegistryProgramTranslationORM",
     "RegistryProjectORM",
+    "YangiAvlodRequestORM",
 ]

@@ -963,9 +963,30 @@ MONITORING_UZ: dict[str, str] = {
     "Вывод мониторинга (колонка Xulosa).": "Monitoring xulosasi (Xulosa ustuni).",
 }
 
+YANGI_AVLOD_UZ: dict[str, str] = {
+    "«Yangi avlod tadbirkorlari»: сайт": "«Yangi avlod tadbirkorlari»: sayt",
+    "«Yangi avlod tadbirkorlari»: заявки (маркетинг)": "«Yangi avlod tadbirkorlari»: arizalar (marketing)",
+    "Отправить заявку «Bizga qo'shiling»": "«Bizga qoʻshiling» arizasini yuborish",
+    "Без авторизации. Ф.И.О., телефон +998XXXXXXXXX, о себе и о бизнесе (10–2000 символов). Повторная отправка с того же телефона в течение суток обновляет необработанную заявку, а не создаёт новую. Поле `website` должно быть пустым.": "Avtorizatsiyasiz. F.I.Sh., telefon +998XXXXXXXXX, oʻzi va biznesi haqida (10–2000 belgi). Shu telefondan bir sutka ichida qayta yuborilsa, yangi ariza yaratilmaydi — koʻrib chiqilmagan ariza yangilanadi. `website` maydoni boʻsh boʻlishi kerak.",
+    "Заявки «Yangi avlod»: сначала новые по дате": "«Yangi avlod» arizalari: avval sanasi boʻyicha yangilari",
+    "Фильтр по статусу; поиск по Ф.И.О. или цифрам телефона. По умолчанию 20 на странице.": "Holat boʻyicha filtr; F.I.Sh. yoki telefon raqamlari boʻyicha qidiruv. Odatiy holatda sahifada 20 ta.",
+    "Число заявок «Yangi avlod» по статусам": "«Yangi avlod» arizalari soni holatlar boʻyicha",
+    "Заявка «Yangi avlod» по ID": "«Yangi avlod» arizasi ID boʻyicha",
+    "Изменить статус или заметку заявки «Yangi avlod»": "«Yangi avlod» arizasining holati yoki izohini oʻzgartirish",
+    "Передаются только изменяемые поля; `null` или пустая строка в `note` очищает заметку.": "Faqat oʻzgaradigan maydonlar yuboriladi; `note` da `null` yoki boʻsh satr izohni tozalaydi.",
+    "Удалить заявку «Yangi avlod»": "«Yangi avlod» arizasini oʻchirish",
+    "О себе: 10–2000 символов.": "Oʻzi haqida: 10–2000 belgi.",
+    "О бизнесе или идее: 10–2000 символов.": "Biznesi yoki gʻoyasi haqida: 10–2000 belgi.",
+    "Язык сайта: uz / ru / en.": "Sayt tili: uz / ru / en.",
+    "Служебное поле, оставьте пустым.": "Xizmat maydoni, boʻsh qoldiring.",
+    "Статус заявки «Yangi avlod tadbirkorlari» в работе маркетинга.": "Marketing ishidagi «Yangi avlod tadbirkorlari» arizasining holati.",
+    "Передаются только изменяемые поля; `null` в `note` очищает заметку.": "Faqat oʻzgaradigan maydonlar yuboriladi; `note` da `null` izohni tozalaydi.",
+}
+
 UZ.update(ACT_UZ)
 UZ.update(HR_UZ)
 UZ.update(MONITORING_UZ)
+UZ.update(YANGI_AVLOD_UZ)
 
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
