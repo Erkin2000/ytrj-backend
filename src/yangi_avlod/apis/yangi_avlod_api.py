@@ -40,10 +40,19 @@ def perm(action: Action):
 
 REQUEST = {
     "id": 7,
-    "full_name": "Aliyev Vali Karimovich",
+    "full_name": "Aliyev Vali",
+    "birth_date": "2001-05-14",
+    "gender": "MALE",
     "phone": "+998901234567",
-    "about_self": "24 yosh, Samarqand. Iqtisodchi, 2 yildan beri savdoda ishlayman.",
-    "about_business": "Qishloqda kichik tikuvchilik sexi ochmoqchiman, 5 ta ish o'rni.",
+    "region": "SAMARKAND",
+    "business_name": "Vali Textile",
+    "business_role": "FOUNDER",
+    "business_role_other": None,
+    "activity_field": "Tikuvchilik",
+    "product_description": "Bolalar kiyimlari tikamiz, oyiga 2 000 dona, 5 ta xodim.",
+    "business_form": "SOLE_PROPRIETOR",
+    "business_form_other": None,
+    "about_self": None,
     "language": "uz",
     "status": "NEW",
     "note": None,
@@ -60,9 +69,12 @@ NOT_FOUND = {404: error_examples(YangiAvlodRequestNotFoundException)}
     status_code=201,
     summary="Отправить заявку «Bizga qo'shiling»",
     description=(
-        "Без авторизации. Ф.И.О., телефон +998XXXXXXXXX, о себе и о бизнесе (10–2000 "
-        "символов). Повторная отправка с того же телефона в течение суток обновляет "
-        "необработанную заявку, а не создаёт новую. Поле `website` должно быть пустым."
+        "Без авторизации. Анкета: имя и фамилия, дата рождения (14–100 лет), пол, телефон "
+        "+998XXXXXXXXX, регион, название бизнеса (необязательно), роль, направление, "
+        "описание продукции или услуг (10–2000 символов), форма бизнеса. Для OTHER нужен "
+        "свой вариант в `*_other`. Повтор с того же телефона в течение суток обновляет "
+        "необработанную заявку. Поле `website` должно быть пустым. Пока на сайте старая "
+        "форма, принимаются и `about_self` + `about_business` без полей анкеты."
     ),
     responses={201: success_example(None, "Request received."), **PUBLIC_ERRORS},
 )
@@ -74,7 +86,7 @@ async def submit_request(data: JoinRequestCreateDTO, db: DBDep):
 @router.get(
     "",
     summary="Заявки «Yangi avlod»: сначала новые по дате",
-    description="Фильтр по статусу; поиск по Ф.И.О. или цифрам телефона. По умолчанию 20 на странице.",
+    description="Фильтры по статусу и региону; поиск по имени, названию бизнеса или цифрам телефона. По умолчанию 20 на странице.",
     dependencies=[perm(Action.READ)],
     responses={200: paginated_example(REQUEST, "Requests retrieved."), **COMMON_ERRORS},
 )

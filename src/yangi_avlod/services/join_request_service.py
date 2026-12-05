@@ -22,22 +22,20 @@ class YangiAvlodService(BaseService):
     async def submit(self, data: JoinRequestCreateDTO) -> None:
         if data.website:  # заполнил скрытое поле — бот; отвечаем как обычно, но не сохраняем
             return
+        fields = _request_fields(data)
         repo = self.db.yangi_avlod
         existing = await repo.find_recent_new(data.phone, datetime.now(UTC) - DUPLICATE_WINDOW)
         if existing:
-            existing.full_name = data.full_name
-            existing.about_self = data.about_self
-            existing.about_business = data.about_business
+            for name, value in fields.items():
+                setattr(existing, name, value)
             existing.language = data.language or existing.language
         else:
             self.db.session.add(
                 YangiAvlodRequestORM(
-                    full_name=data.full_name,
                     phone=data.phone,
-                    about_self=data.about_self,
-                    about_business=data.about_business,
                     language=data.language,
                     status=JoinRequestStatus.NEW,
+                    **fields,
                 )
             )
         await self.db.commit()
@@ -78,3 +76,32 @@ class YangiAvlodService(BaseService):
         if request is None:
             raise YangiAvlodRequestNotFoundException()
         return request
+
+
+def _request_fields(data: JoinRequestCreateDTO) -> dict:
+    """Поля анкеты для записи; старая форма даёт только Ф.И.О., «о себе» и описание."""
+    if data.is_legacy:
+        return {
+            "full_name": data.full_name,
+            "about_self": data.about_self,
+            "product_description": data.about_business,
+        }
+    return {
+        "full_name": data.full_name,
+        "birth_date": data.birth_date,
+        "gender": data.gender,
+        "region": data.region,
+        "business_name": data.business_name or None,
+        "business_role": data.business_role,
+        "business_role_other": _other(data.business_role, data.business_role_other),
+        "activity_field": data.activity_field,
+        "product_description": data.product_description,
+        "business_form": data.business_form,
+        "business_form_other": _other(data.business_form, data.business_form_other),
+        "about_self": None,
+    }
+
+
+def _other(chosen: str | None, value: str | None) -> str | None:
+    """Свой вариант хранится, только когда выбрано «Другое»."""
+    return value or None if chosen == "OTHER" else None
