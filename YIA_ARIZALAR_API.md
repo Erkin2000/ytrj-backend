@@ -29,8 +29,11 @@ Sizga **barcha** arizalar beriladi, qoralamalar (`draft`) ham kiradi.
     (`python -m src.yia.cli expire-key <id> --hours 48`). Muddat tugaguncha ikkala kalit ham ishlaydi;
   - darhol bekor qilish: `expire-key <id>` (`--hours` siz).
 - IP ro'yxati: endpointlar faqat `YIA_LIST_ALLOWED_IPS` sozlamasidagi IP yoki CIDR'lardan ochiladi. Ro'yxat bo'sh
-  bo'lsa, hamma uchun yopiq. **Bizga sizning serverlaringizning IP manzil(lar)i kerak**: test va production
-  uchun alohida.
+  bo'lsa, hamma uchun yopiq. IP sizning TCP ulanishingizdan olinadi: `X-Forwarded-For` header'i hisobga
+  olinmaydi. Hozircha bizning tarmoq shlyuzimiz (`89.249.63.115`) mijoz IP'sini o'z ichki manzili bilan
+  almashtiradi, shuning uchun vaqtincha shlyuz manzili ochilgan va kirish asosan API kalit bilan himoyalangan.
+  Shlyuz haqiqiy IP'ni o'tkazadigan qilib sozlangach, ro'yxatga faqat sizning chiquvchi IP'ingiz qo'yiladi:
+  uni bizga yuboring (test va production uchun alohida).
 - Tekshiruv tartibi: avval IP (403), keyin kalit (401), keyin so'rovlar limiti (429).
 - 401 va 403 javoblari misoli:
 

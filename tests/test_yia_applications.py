@@ -119,6 +119,16 @@ def test_list_auth(client, key, monkeypatch):
     assert r.status_code == 403 and r.json()["error"]["code"] == "ip_not_allowed"
     assert r.headers["X-Request-ID"]
 
+    # IP берётся из X-Real-IP (его ставит nginx), а не из подделываемого X-Forwarded-For.
+    r = client.get(LIST, headers={**key, "X-Forwarded-For": "10.1.2.3"})
+    assert r.status_code == 403
+    r = client.get(LIST, headers={**key, "X-Real-IP": "10.1.2.3"})
+    assert r.status_code == 200
+    r = client.get(
+        LIST, headers={**key, "X-Real-IP": "203.0.113.5", "X-Forwarded-For": "10.1.2.3"}
+    )
+    assert r.status_code == 403
+
     monkeypatch.setattr(yia_auth, "client_ip_allowed", lambda host: True)
     yia_auth.rate_limiter._hits.clear()
     for headers in ({}, {"Authorization": "Bearer wrong"}, {"Authorization": "Basic abc"}):
