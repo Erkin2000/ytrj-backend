@@ -25,7 +25,7 @@ FastAPI asosidagi modulli monolit. Joriy modullar:
 - **bulletin** — Kengash byulletenlari: Kengash aʼzolariga yuborish, ERI (E-IMZO) bilan imzolash, QR orqali tekshirish.
 - **faq** — sayt uchun savol-javoblar; marketing boʻlimi yuritadi (MARKETING roli).
 - **news** — sayt yangiliklari, rasm bilan: darhol yoki tanlangan vaqtda eʼlon qilish; marketing yuritadi.
-- **vacancy** — saytdagi boʻsh ish oʻrinlari: chop etilgandan keyin 5 kun, soʻng arxiv; marketing va kadrlar yuritadi.
+- **vacancy** — saytdagi boʻsh ish oʻrinlari: chop etilgandan keyin 5 kun, soʻng arxiv; kadrlar boʻlimi yuritadi.
 - **website** — saytdagi tadbirlar, «Biz haqimizda», Kengash aʼzolari va rahbariyat; marketing yuritadi.
 - **act** — ijrochilar shartnomalari va bajarilgan ishlar dalolatnomalari: ijrochi va rahbarning E-IMZO imzosi, QR orqali tekshirish.
 - **hr** — kadrlar: boʻlimlar, lavozimlar, xodimlar (shtat va FHSH), portfolio, pasport (shifrlash, koʻrishlar jurnali), fayllar.

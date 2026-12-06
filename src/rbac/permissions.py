@@ -397,10 +397,6 @@ ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
             "yangi_avlod.read",
             "yangi_avlod.update",
             "yangi_avlod.delete",
-            "vacancies.create",
-            "vacancies.read",
-            "vacancies.update",
-            "vacancies.delete",
         ],
     ),
     RoleCode.CONTRACTOR: (

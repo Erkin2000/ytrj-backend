@@ -24,7 +24,7 @@ def body(name: str = "TEST Vacancy", **extra) -> dict:
 
 @pytest.fixture
 def staff(api, role_ids):
-    headers, _ = api.staff(role_id=role_ids["MARKETING"], full_name="TEST Marketing")
+    headers, _ = api.staff(role_id=role_ids["HR_MANAGER"], full_name="TEST HR")
     created: list[int] = []
     yield headers, created
 
@@ -168,9 +168,9 @@ def test_translations_and_fields(client, staff):
 
 def test_permissions(client, api, role_ids, staff):
     headers, created = staff
-    hr, _ = api.staff(role_id=role_ids["HR_MANAGER"], full_name="TEST HR")
-    r = create(client, hr, created)
-    assert r.status_code == 201, r.text
+    marketing, _ = api.staff(role_id=role_ids["MARKETING"], full_name="TEST Marketing")
+    assert client.get(BASE, headers=marketing).status_code == 403
+    assert client.post(BASE, headers=marketing, json=body()).status_code == 403
 
     anonymous = client.post(BASE, json=body())
     assert anonymous.status_code in (401, 403)
