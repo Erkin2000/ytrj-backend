@@ -47,6 +47,7 @@ class Module(StrEnum):
     HR_SETTINGS = "hr_settings"
     MONITORING = "monitoring"
     YANGI_AVLOD = "yangi_avlod"
+    VACANCIES = "vacancies"
 
 
 class Action(StrEnum):
@@ -93,6 +94,7 @@ MODULE_NAMES: dict[Module, str] = {
     Module.HR_SETTINGS: "Кадры: отделы, должности, праздники",
     Module.MONITORING: "Мониторинг «Кўмак» (Google Sheets)",
     Module.YANGI_AVLOD: "Заявки «Yangi avlod tadbirkorlari»",
+    Module.VACANCIES: "Вакансии на сайте",
 }
 
 ACTION_NAMES: dict[Action, str] = {
@@ -247,6 +249,10 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
         "Статус заявки и заметка сотрудника",
     ),
     "yangi_avlod.delete": ("Удаление заявок «Yangi avlod»", "Удаление заявки (спам, дубль)"),
+    "vacancies.create": ("Создание вакансий", "Новая вакансия: сейчас на 5 дней, позже или черновик"),
+    "vacancies.read": ("Просмотр вакансий", "Все вакансии, включая черновики и архив"),
+    "vacancies.update": ("Изменение вакансий", "Текст, условия, повторная публикация и архив"),
+    "vacancies.delete": ("Удаление вакансий", "Удаление вакансии"),
 }
 
 
@@ -276,6 +282,8 @@ HR_OPERATOR_PERMISSIONS: list[str] = [
         "hr_attendance.update",
     }
 ]
+
+VACANCY_PERMISSIONS: list[str] = [code for code in PERMISSIONS if code.startswith("vacancies.")]
 
 # Системные роли создаются миграцией. code -> (name, description, is_superuser, permissions)
 ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
@@ -389,6 +397,10 @@ ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
             "yangi_avlod.read",
             "yangi_avlod.update",
             "yangi_avlod.delete",
+            "vacancies.create",
+            "vacancies.read",
+            "vacancies.update",
+            "vacancies.delete",
         ],
     ),
     RoleCode.CONTRACTOR: (
@@ -406,7 +418,7 @@ ROLE_PRESETS: dict[str, tuple[str, str, bool, list[str]]] = {
         "Кадровик",
         "Кадры: сотрудники, паспортные данные, документы, шаблоны, поручения, табель, ИИ",
         False,
-        HR_MANAGER_PERMISSIONS,
+        [*HR_MANAGER_PERMISSIONS, *VACANCY_PERMISSIONS],
     ),
     RoleCode.HR_OPERATOR: (
         "Оператор кадров",

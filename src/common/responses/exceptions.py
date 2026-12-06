@@ -447,6 +447,15 @@ class EventPhotoNotFoundException(NotFoundException):
     message = "The event has no photo"
 
 
+class VacancyNotFoundException(NotFoundException):
+    message = "Vacancy not found"
+
+
+class VacancyScheduleException(BadRequestException):
+    message = "Invalid vacancy publication"
+    field = "publish_at"
+
+
 class NewsScheduleException(BadRequestException):
     message = "Invalid publication time"
     field = "publish_at"

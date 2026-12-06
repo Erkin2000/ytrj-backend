@@ -25,6 +25,7 @@ FastAPI asosidagi modulli monolit. Joriy modullar:
 - **bulletin** — Kengash byulletenlari: Kengash aʼzolariga yuborish, ERI (E-IMZO) bilan imzolash, QR orqali tekshirish.
 - **faq** — sayt uchun savol-javoblar; marketing boʻlimi yuritadi (MARKETING roli).
 - **news** — sayt yangiliklari, rasm bilan: darhol yoki tanlangan vaqtda eʼlon qilish; marketing yuritadi.
+- **vacancy** — saytdagi boʻsh ish oʻrinlari: chop etilgandan keyin 5 kun, soʻng arxiv; marketing va kadrlar yuritadi.
 - **website** — saytdagi tadbirlar, «Biz haqimizda», Kengash aʼzolari va rahbariyat; marketing yuritadi.
 - **act** — ijrochilar shartnomalari va bajarilgan ishlar dalolatnomalari: ijrochi va rahbarning E-IMZO imzosi, QR orqali tekshirish.
 - **hr** — kadrlar: boʻlimlar, lavozimlar, xodimlar (shtat va FHSH), portfolio, pasport (shifrlash, koʻrishlar jurnali), fayllar.
@@ -1001,10 +1002,47 @@ YANGI_AVLOD_UZ: dict[str, str] = {
     "Передаются только изменяемые поля; `null` в `note` очищает заметку.": "Faqat oʻzgaradigan maydonlar yuboriladi; `note` da `null` izohni tozalaydi.",
 }
 
+VACANCY_UZ: dict[str, str] = {
+    "Вакансии: сайт": "Boʻsh ish oʻrinlari: sayt",
+    "Вакансии: управление": "Boʻsh ish oʻrinlari: boshqaruv",
+    "Активные вакансии (5 дней) и архив для сайта.": "Sayt uchun faol eʼlonlar (5 kun) va arxiv.",
+    "Вакансии Фонда: черновик, отложенная, на сайте 5 дней, архив (права vacancies.*).": "Jamgʻarma boʻsh ish oʻrinlari: qoralama, rejalashtirilgan, saytda 5 kun, arxiv (vacancies.* huquqlari).",
+    "Вакансии на сайте: активные или архив": "Saytdagi boʻsh ish oʻrinlari: faol yoki arxiv",
+    "Без авторизации. Вакансия активна 5 дней после публикации, затем уходит в архив (`archived=true`). Активные — новые сверху, архив — по дате окончания.": "Avtorizatsiyasiz. Eʼlon chop etilgandan keyin 5 kun faol boʻladi, soʻng arxivga oʻtadi (`archived=true`). Faollari — yangilari yuqorida, arxiv — tugash sanasi boʻyicha.",
+    "Главный специалист (финансы)": "Bosh mutaxassis (moliya)",
+    "Обязанности:\n- финансовая отчётность\n\nТребования:\n- высшее образование": "Vazifalar:\n- moliyaviy hisobotlar\n\nTalablar:\n- oliy maʼlumot",
+    "Вакансия для сайта (активная или архивная)": "Sayt uchun eʼlon (faol yoki arxivdagi)",
+    "Без авторизации. Черновик и ещё не опубликованная — 404.": "Avtorizatsiyasiz. Qoralama va hali chop etilmagan eʼlon — 404.",
+    "Все вакансии: черновики, отложенные, на сайте и архив": "Barcha eʼlonlar: qoralamalar, rejalashtirilganlar, saytdagilar va arxiv",
+    "Фильтры: `state`, `search` (по названию).": "Filtrlar: `state`, `search` (nomi boʻyicha).",
+    "Создать вакансию: сейчас на 5 дней, в выбранное время или черновик": "Eʼlon yaratish: hozir 5 kunga, tanlangan vaqtda yoki qoralama",
+    "Вакансия по ID": "Eʼlon ID boʻyicha",
+    "Изменить вакансию, опубликовать снова, снять или отправить в архив": "Eʼlonni oʻzgartirish, qayta chop etish, olib tashlash yoki arxivga oʻtkazish",
+    "`status=ACTIVE` — опубликовать сейчас на 5 дней (у вакансии, которая уже на сайте, срок не меняется; архивная публикуется снова); `SCHEDULED` + `publish_at` — отложить; `DRAFT` — снять в черновик; `ARCHIVED` — сразу в архив.": "`status=ACTIVE` — hozir 5 kunga chop etish (saytdagi eʼlonning muddati oʻzgarmaydi; arxivdagisi qayta chop etiladi); `SCHEDULED` + `publish_at` — kechiktirish; `DRAFT` — qoralamaga olish; `ARCHIVED` — darhol arxivga.",
+    "Удалить вакансию": "Eʼlonni oʻchirish",
+    "Чтобы убрать с сайта, но сохранить в архиве, передайте `status=ARCHIVED`.": "Saytdan olib, arxivda saqlash uchun `status=ARCHIVED` yuboring.",
+    "Отдел / подразделение.": "Boʻlim / boʻlinma.",
+    "Место работы.": "Ish joyi.",
+    "Тип занятости.": "Bandlik turi.",
+    "Зарплата свободным текстом («Kelishiladi», «8–10 mln soʻm»).": "Ish haqi erkin matnda («Kelishiladi», «8–10 mln soʻm»).",
+    "Телефон для связи.": "Aloqa telefoni.",
+    "Email для резюме.": "Rezyume uchun email.",
+    "Ссылка на форму отклика (http/https).": "Ariza shakliga havola (http/https).",
+    "Переводы: `uz` обязателен, `ru` и `en` — по желанию (сайт покажет узбекский). При изменении переданный список заменяет все переводы.": "Tarjimalar: `uz` majburiy, `ru` va `en` — ixtiyoriy (sayt oʻzbekchasini koʻrsatadi). Oʻzgartirishda yuborilgan roʻyxat barcha tarjimalarni almashtiradi.",
+    "`ACTIVE` — опубликовать сейчас на 5 дней; `SCHEDULED` — опубликовать в `publish_at` (обязательна, в будущем); `DRAFT` — черновик, на сайте не виден.": "`ACTIVE` — hozir 5 kunga chop etish; `SCHEDULED` — `publish_at` da chop etish (majburiy, kelajakda); `DRAFT` — qoralama, saytda koʻrinmaydi.",
+    "Время публикации для `SCHEDULED`. Дата и время ISO 8601; без часового пояса — по Ташкенту (UTC+5).": "`SCHEDULED` uchun chop etish vaqti. Sana va vaqt ISO 8601; vaqt zonasisiz — Toshkent vaqti (UTC+5).",
+    "Что видят сотрудники и сайт: черновик, ждёт публикации, на сайте или в архиве.": "Xodimlar va sayt koʻradigan holat: qoralama, chop etilishini kutmoqda, saytda yoki arxivda.",
+    "Название должности, до 255 символов.": "Lavozim nomi, 255 belgigacha.",
+    "Обязанности, требования, условия — обычный текст с переносами строк.": "Vazifalar, talablar, shartlar — qator koʻchirishli oddiy matn.",
+    "`ACTIVE` — опубликовать сейчас на 5 дней (так же снова публикуется архивная); `SCHEDULED` + `publish_at` — отложить; `DRAFT` — снять с сайта в черновик; `ARCHIVED` — сразу в архив.": "`ACTIVE` — hozir 5 kunga chop etish (arxivdagisi ham shunday qayta chop etiladi); `SCHEDULED` + `publish_at` — kechiktirish; `DRAFT` — saytdan qoralamaga olish; `ARCHIVED` — darhol arxivga.",
+    "Передаются только меняемые поля; `null` очищает необязательное поле.": "Faqat oʻzgaradigan maydonlar yuboriladi; `null` ixtiyoriy maydonni tozalaydi.",
+}
+
 UZ.update(ACT_UZ)
 UZ.update(HR_UZ)
 UZ.update(MONITORING_UZ)
 UZ.update(YANGI_AVLOD_UZ)
+UZ.update(VACANCY_UZ)
 
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
