@@ -19,9 +19,18 @@ class JoinRequestDataMapper(DataMapper):
         return JoinRequestDTO(
             id=data.id,
             full_name=data.full_name,
+            birth_date=data.birth_date,
+            gender=data.gender,
             phone=data.phone,
+            region=data.region,
+            business_name=data.business_name,
+            business_role=data.business_role,
+            business_role_other=data.business_role_other,
+            activity_field=data.activity_field,
+            product_description=data.product_description,
+            business_form=data.business_form,
+            business_form_other=data.business_form_other,
             about_self=data.about_self,
-            about_business=data.about_business,
             language=data.language,
             status=data.status,
             note=data.note,
@@ -63,10 +72,15 @@ class YangiAvlodRepository(BaseRepository):
         stmt: Select = select(YangiAvlodRequestORM)
         if filters.status:
             stmt = stmt.where(YangiAvlodRequestORM.status == filters.status)
+        if filters.region:
+            stmt = stmt.where(YangiAvlodRequestORM.region == filters.region)
         if filters.search:
             text = filters.search.strip()
             digits = "".join(ch for ch in text if ch.isdigit())
-            conditions = [YangiAvlodRequestORM.full_name.ilike(f"%{text}%")]
+            conditions = [
+                YangiAvlodRequestORM.full_name.ilike(f"%{text}%"),
+                YangiAvlodRequestORM.business_name.ilike(f"%{text}%"),
+            ]
             if digits:
                 conditions.append(YangiAvlodRequestORM.phone.like(f"%{digits}%"))
             stmt = stmt.where(or_(*conditions))

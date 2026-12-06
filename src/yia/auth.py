@@ -94,10 +94,24 @@ def _bearer(request: Request) -> str | None:
     return value.strip()
 
 
+def client_ip(request: Request) -> str | None:
+    """IP клиента для проверки allowlist.
+
+    uvicorn запущен с ``--forwarded-allow-ips=*`` и берёт в request.client самый левый
+    адрес X-Forwarded-For — его задаёт сам клиент, поэтому он подделывается. nginx
+    (api.yoshlarfondi.conf) перезаписывает X-Real-IP адресом TCP-соединения — ему и
+    верим; порт API при этом открыт только на 127.0.0.1 (docker-compose.yml), так что
+    обойти nginx и подставить заголовок нельзя. Без nginx (тесты, локально) — peer.
+    """
+    real_ip = (request.headers.get("x-real-ip") or "").strip()
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else None
+
+
 async def authenticate(request: Request, session) -> YiaApiKeyORM:
     """Проверяет IP, ключ и лимит. Бросает YiaError (403 / 401 / 429)."""
-    host = request.client.host if request.client else None
-    if not client_ip_allowed(host):
+    if not client_ip_allowed(client_ip(request)):
         raise YiaError(403, "ip_not_allowed", "Requests from this IP address are not allowed.")
 
     key = _bearer(request)

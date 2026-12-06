@@ -88,7 +88,9 @@ services:
       GOOGLE_SA_KEY_PATH: /app/secrets/google-sa.json
       MONITORING_CACHE_SECONDS: ${MONITORING_CACHE_SECONDS:-600}
     ports:
-      - "${API_PORT:-8888}:8000"
+      # Только localhost: снаружи API доступен лишь через nginx. Иначе можно обойти nginx
+      # и подделать X-Real-IP / X-Forwarded-For (IP allowlist интеграции YIA).
+      - "127.0.0.1:${API_PORT:-8888}:8000"
     volumes:
       - media_data:/app/media
       # Файл должен быть читаем для uid 999 (пользователь app в контейнере): chmod 644;

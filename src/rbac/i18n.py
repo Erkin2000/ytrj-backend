@@ -533,6 +533,28 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
         "uz": ("«Yangi avlod» arizalarini oʻchirish", "Arizani oʻchirish (spam, takror)"),
         "en": ("Delete «Yangi avlod» requests", "Delete a request (spam, duplicate)"),
     },
+    "vacancies.create": {
+        "uz": (
+            "Boʻsh ish oʻrinlarini yaratish",
+            "Yangi eʼlon: hozir 5 kunga, keyinroq yoki qoralama",
+        ),
+        "en": ("Create vacancies", "New vacancy: now for 5 days, later or as a draft"),
+    },
+    "vacancies.read": {
+        "uz": ("Boʻsh ish oʻrinlarini koʻrish", "Barcha eʼlonlar, qoralama va arxiv bilan"),
+        "en": ("View vacancies", "All vacancies, including drafts and archive"),
+    },
+    "vacancies.update": {
+        "uz": (
+            "Boʻsh ish oʻrinlarini oʻzgartirish",
+            "Matn, shartlar, qayta eʼlon qilish va arxivlash",
+        ),
+        "en": ("Edit vacancies", "Text, conditions, republishing and archiving"),
+    },
+    "vacancies.delete": {
+        "uz": ("Boʻsh ish oʻrinlarini oʻchirish", "Eʼlonni oʻchirish"),
+        "en": ("Delete vacancies", "Delete a vacancy"),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {
@@ -586,6 +608,7 @@ MODULE_I18N: dict[str, dict[str, str]] = {
         "uz": "«Yangi avlod tadbirkorlari» arizalari",
         "en": "«Yangi avlod tadbirkorlari» requests",
     },
+    Module.VACANCIES: {"uz": "Saytdagi boʻsh ish oʻrinlari", "en": "Website vacancies"},
 }
 
 ACTION_I18N: dict[str, dict[str, str]] = {

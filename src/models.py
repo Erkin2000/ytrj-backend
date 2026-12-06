@@ -62,6 +62,7 @@ from src.website.models.website_model import (
     TestimonialORM,
     TestimonialTranslationORM,
 )
+from src.vacancy.models.vacancy_model import VacancyORM, VacancyTranslationORM
 from src.yangi_avlod.models.join_request_model import YangiAvlodRequestORM
 from src.yia.models import YiaApiKeyORM, YiaApplicationTombstoneORM, YiaPushQueueORM
 
@@ -122,6 +123,8 @@ __all__ = [
     "RegistryProgramORM",
     "RegistryProgramTranslationORM",
     "RegistryProjectORM",
+    "VacancyORM",
+    "VacancyTranslationORM",
     "YangiAvlodRequestORM",
     "YiaApiKeyORM",
     "YiaApplicationTombstoneORM",

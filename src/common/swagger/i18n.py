@@ -25,6 +25,7 @@ FastAPI asosidagi modulli monolit. Joriy modullar:
 - **bulletin** — Kengash byulletenlari: Kengash aʼzolariga yuborish, ERI (E-IMZO) bilan imzolash, QR orqali tekshirish.
 - **faq** — sayt uchun savol-javoblar; marketing boʻlimi yuritadi (MARKETING roli).
 - **news** — sayt yangiliklari, rasm bilan: darhol yoki tanlangan vaqtda eʼlon qilish; marketing yuritadi.
+- **vacancy** — saytdagi boʻsh ish oʻrinlari: chop etilgandan keyin 5 kun, soʻng arxiv; marketing va kadrlar yuritadi.
 - **website** — saytdagi tadbirlar, «Biz haqimizda», Kengash aʼzolari va rahbariyat; marketing yuritadi.
 - **act** — ijrochilar shartnomalari va bajarilgan ishlar dalolatnomalari: ijrochi va rahbarning E-IMZO imzosi, QR orqali tekshirish.
 - **hr** — kadrlar: boʻlimlar, lavozimlar, xodimlar (shtat va FHSH), portfolio, pasport (shifrlash, koʻrishlar jurnali), fayllar.
@@ -964,6 +965,24 @@ MONITORING_UZ: dict[str, str] = {
 }
 
 YANGI_AVLOD_UZ: dict[str, str] = {
+    "Без авторизации. Анкета: имя и фамилия, дата рождения (14–100 лет), пол, телефон +998XXXXXXXXX, регион, название бизнеса (необязательно), роль, направление, описание продукции или услуг (10–2000 символов), форма бизнеса. Для OTHER нужен свой вариант в `*_other`. Повтор с того же телефона в течение суток обновляет необработанную заявку. Поле `website` должно быть пустым. Пока на сайте старая форма, принимаются и `about_self` + `about_business` без полей анкеты.": "Avtorizatsiyasiz. Anketa: ism va familiya, tugʻilgan sana (14–100 yosh), jinsi, telefon +998XXXXXXXXX, hudud, biznes nomi (ixtiyoriy), maqom, faoliyat yoʻnalishi, mahsulot yoki xizmat tavsifi (10–2000 belgi), biznes shakli. OTHER tanlansa, `*_other` da oʻz variantini yozish kerak. Shu telefondan bir sutka ichida qayta yuborilsa, koʻrib chiqilmagan ariza yangilanadi. `website` maydoni boʻsh boʻlishi kerak. Saytda eski shakl turgan vaqtda anketa maydonlarisiz `about_self` + `about_business` ham qabul qilinadi.",
+    "Фильтры по статусу и региону; поиск по имени, названию бизнеса или цифрам телефона. По умолчанию 20 на странице.": "Holat va hudud boʻyicha filtrlar; ism, biznes nomi yoki telefon raqamlari boʻyicha qidiruv. Odatiy holatda sahifada 20 ta.",
+    "Форма бизнеса: ООО (MChJ), ИП (YaTT), самозанятый, другое.": "Biznes shakli: MChJ, YaTT, oʻzini oʻzi band qilgan, boshqa.",
+    "Роль в бизнесе: основатель, наёмный руководитель, инвестор, автор идеи, другое.": "Biznesdagi maqom: asoschi, yollanma rahbar, investor, gʻoya egasi, boshqa.",
+    "Имя и фамилия.": "Ism va familiya.",
+    "Дата рождения: возраст от 14 до 100 лет.": "Tugʻilgan sana: yoshi 14 dan 100 gacha.",
+    "Регион (14 вариантов).": "Hudud (14 ta variant).",
+    "Название бизнеса или бренда; можно не указывать.": "Biznes yoki brend nomi; koʻrsatmasa ham boʻladi.",
+    "Роль в бизнесе.": "Biznesdagi maqom.",
+    "Своя роль, когда `business_role` = OTHER.": "`business_role` = OTHER boʻlsa, oʻz maqomi.",
+    "Направление деятельности: 2–200 символов.": "Faoliyat yoʻnalishi: 2–200 belgi.",
+    "Продукция или услуги подробно: 10–2000 символов.": "Mahsulot yoki xizmatlar batafsil: 10–2000 belgi.",
+    "Форма бизнеса.": "Biznes shakli.",
+    "Своя форма, когда `business_form` = OTHER.": "`business_form` = OTHER boʻlsa, oʻz shakli.",
+    "Старая форма: о себе.": "Eski shakl: oʻzi haqida.",
+    "Старая форма: о бизнесе.": "Eski shakl: biznesi haqida.",
+    "Анкета «Bizga qo'shiling». Пока на сайте может оставаться старая форма, принимается\nи она: `about_self` + `about_business` вместо полей анкеты.": "«Bizga qoʻshiling» anketasi. Saytda eski shakl qolgan vaqtda u ham qabul qilinadi: anketa maydonlari oʻrniga `about_self` + `about_business`.",
+    "14 регионов: Ташкент (город и область), 12 областей и Каракалпакстан.": "14 ta hudud: Toshkent (shahar va viloyat), 12 ta viloyat va Qoraqalpogʻiston.",
     "«Yangi avlod tadbirkorlari»: сайт": "«Yangi avlod tadbirkorlari»: sayt",
     "«Yangi avlod tadbirkorlari»: заявки (маркетинг)": "«Yangi avlod tadbirkorlari»: arizalar (marketing)",
     "Отправить заявку «Bizga qo'shiling»": "«Bizga qoʻshiling» arizasini yuborish",
@@ -983,10 +1002,47 @@ YANGI_AVLOD_UZ: dict[str, str] = {
     "Передаются только изменяемые поля; `null` в `note` очищает заметку.": "Faqat oʻzgaradigan maydonlar yuboriladi; `note` da `null` izohni tozalaydi.",
 }
 
+VACANCY_UZ: dict[str, str] = {
+    "Вакансии: сайт": "Boʻsh ish oʻrinlari: sayt",
+    "Вакансии: управление": "Boʻsh ish oʻrinlari: boshqaruv",
+    "Активные вакансии (5 дней) и архив для сайта.": "Sayt uchun faol eʼlonlar (5 kun) va arxiv.",
+    "Вакансии Фонда: черновик, отложенная, на сайте 5 дней, архив (права vacancies.*).": "Jamgʻarma boʻsh ish oʻrinlari: qoralama, rejalashtirilgan, saytda 5 kun, arxiv (vacancies.* huquqlari).",
+    "Вакансии на сайте: активные или архив": "Saytdagi boʻsh ish oʻrinlari: faol yoki arxiv",
+    "Без авторизации. Вакансия активна 5 дней после публикации, затем уходит в архив (`archived=true`). Активные — новые сверху, архив — по дате окончания.": "Avtorizatsiyasiz. Eʼlon chop etilgandan keyin 5 kun faol boʻladi, soʻng arxivga oʻtadi (`archived=true`). Faollari — yangilari yuqorida, arxiv — tugash sanasi boʻyicha.",
+    "Главный специалист (финансы)": "Bosh mutaxassis (moliya)",
+    "Обязанности:\n- финансовая отчётность\n\nТребования:\n- высшее образование": "Vazifalar:\n- moliyaviy hisobotlar\n\nTalablar:\n- oliy maʼlumot",
+    "Вакансия для сайта (активная или архивная)": "Sayt uchun eʼlon (faol yoki arxivdagi)",
+    "Без авторизации. Черновик и ещё не опубликованная — 404.": "Avtorizatsiyasiz. Qoralama va hali chop etilmagan eʼlon — 404.",
+    "Все вакансии: черновики, отложенные, на сайте и архив": "Barcha eʼlonlar: qoralamalar, rejalashtirilganlar, saytdagilar va arxiv",
+    "Фильтры: `state`, `search` (по названию).": "Filtrlar: `state`, `search` (nomi boʻyicha).",
+    "Создать вакансию: сейчас на 5 дней, в выбранное время или черновик": "Eʼlon yaratish: hozir 5 kunga, tanlangan vaqtda yoki qoralama",
+    "Вакансия по ID": "Eʼlon ID boʻyicha",
+    "Изменить вакансию, опубликовать снова, снять или отправить в архив": "Eʼlonni oʻzgartirish, qayta chop etish, olib tashlash yoki arxivga oʻtkazish",
+    "`status=ACTIVE` — опубликовать сейчас на 5 дней (у вакансии, которая уже на сайте, срок не меняется; архивная публикуется снова); `SCHEDULED` + `publish_at` — отложить; `DRAFT` — снять в черновик; `ARCHIVED` — сразу в архив.": "`status=ACTIVE` — hozir 5 kunga chop etish (saytdagi eʼlonning muddati oʻzgarmaydi; arxivdagisi qayta chop etiladi); `SCHEDULED` + `publish_at` — kechiktirish; `DRAFT` — qoralamaga olish; `ARCHIVED` — darhol arxivga.",
+    "Удалить вакансию": "Eʼlonni oʻchirish",
+    "Чтобы убрать с сайта, но сохранить в архиве, передайте `status=ARCHIVED`.": "Saytdan olib, arxivda saqlash uchun `status=ARCHIVED` yuboring.",
+    "Отдел / подразделение.": "Boʻlim / boʻlinma.",
+    "Место работы.": "Ish joyi.",
+    "Тип занятости.": "Bandlik turi.",
+    "Зарплата свободным текстом («Kelishiladi», «8–10 mln soʻm»).": "Ish haqi erkin matnda («Kelishiladi», «8–10 mln soʻm»).",
+    "Телефон для связи.": "Aloqa telefoni.",
+    "Email для резюме.": "Rezyume uchun email.",
+    "Ссылка на форму отклика (http/https).": "Ariza shakliga havola (http/https).",
+    "Переводы: `uz` обязателен, `ru` и `en` — по желанию (сайт покажет узбекский). При изменении переданный список заменяет все переводы.": "Tarjimalar: `uz` majburiy, `ru` va `en` — ixtiyoriy (sayt oʻzbekchasini koʻrsatadi). Oʻzgartirishda yuborilgan roʻyxat barcha tarjimalarni almashtiradi.",
+    "`ACTIVE` — опубликовать сейчас на 5 дней; `SCHEDULED` — опубликовать в `publish_at` (обязательна, в будущем); `DRAFT` — черновик, на сайте не виден.": "`ACTIVE` — hozir 5 kunga chop etish; `SCHEDULED` — `publish_at` da chop etish (majburiy, kelajakda); `DRAFT` — qoralama, saytda koʻrinmaydi.",
+    "Время публикации для `SCHEDULED`. Дата и время ISO 8601; без часового пояса — по Ташкенту (UTC+5).": "`SCHEDULED` uchun chop etish vaqti. Sana va vaqt ISO 8601; vaqt zonasisiz — Toshkent vaqti (UTC+5).",
+    "Что видят сотрудники и сайт: черновик, ждёт публикации, на сайте или в архиве.": "Xodimlar va sayt koʻradigan holat: qoralama, chop etilishini kutmoqda, saytda yoki arxivda.",
+    "Название должности, до 255 символов.": "Lavozim nomi, 255 belgigacha.",
+    "Обязанности, требования, условия — обычный текст с переносами строк.": "Vazifalar, talablar, shartlar — qator koʻchirishli oddiy matn.",
+    "`ACTIVE` — опубликовать сейчас на 5 дней (так же снова публикуется архивная); `SCHEDULED` + `publish_at` — отложить; `DRAFT` — снять с сайта в черновик; `ARCHIVED` — сразу в архив.": "`ACTIVE` — hozir 5 kunga chop etish (arxivdagisi ham shunday qayta chop etiladi); `SCHEDULED` + `publish_at` — kechiktirish; `DRAFT` — saytdan qoralamaga olish; `ARCHIVED` — darhol arxivga.",
+    "Передаются только меняемые поля; `null` очищает необязательное поле.": "Faqat oʻzgaradigan maydonlar yuboriladi; `null` ixtiyoriy maydonni tozalaydi.",
+}
+
 UZ.update(ACT_UZ)
 UZ.update(HR_UZ)
 UZ.update(MONITORING_UZ)
 UZ.update(YANGI_AVLOD_UZ)
+UZ.update(VACANCY_UZ)
 
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
