@@ -1044,6 +1044,25 @@ UZ.update(MONITORING_UZ)
 UZ.update(YANGI_AVLOD_UZ)
 UZ.update(VACANCY_UZ)
 
+TREASURY_UZ: dict[str, str] = {
+    "Бухгалтерия: казначейские счета": "Buxgalteriya: gʻazna hisoblari",
+    "Выписки казначейства по лицевым счетам Фонда, годовой дашборд и операции (права treasury.*).": "Jamgʻarma shaxsiy hisob raqamlari boʻyicha gʻazna koʻchirmalari, yillik dashbord va operatsiyalar (treasury.* huquqlari).",
+    "Годы, за которые загружены операции": "Operatsiyalar yuklangan yillar",
+    "Загруженные выписки": "Yuklangan koʻchirmalar",
+    "Загрузить выписки казначейства (.xlsx / .xlsm)": "Gʻazna koʻchirmalarini yuklash (.xlsx / .xlsm)",
+    "Выгрузки «Информация о движении средств по лицевым счетам», по одной на счёт, до 30 файлов по 10 МБ. Повторная загрузка счёта заменяет операции с теми же ID казначейства. Файлы, которые не удалось прочитать, возвращаются в `failed` с кодом: `not_treasury_statement`, `empty`, `too_large`, `bad_file`.": "«Shaxsiy hisob raqamlari boʻyicha mablagʻlar harakati» koʻchirmalari, har bir hisobga bittadan, 10 MB gacha 30 tagacha fayl. Hisob qayta yuklansa, gʻaznaning shu ID li operatsiyalari almashtiriladi. Oʻqib boʻlmagan fayllar `failed` da kod bilan qaytadi: `not_treasury_statement`, `empty`, `too_large`, `bad_file`.",
+    "Удалить выписку вместе с её операциями": "Koʻchirmani operatsiyalari bilan oʻchirish",
+    "Переименовать счёт": "Hisob nomini oʻzgartirish",
+    "Название счёта на дашборде; при первой загрузке берётся из имени файла.": "Dashborddagi hisob nomi; birinchi yuklashda fayl nomidan olinadi.",
+    "Годовой дашборд по всем счетам": "Barcha hisoblar boʻyicha yillik dashbord",
+    "Показатели, помесячное размещение по программам, ресурсы по банкам, депозиты, содержание аппарата, валютный счёт и замечания бухгалтера (`findings`). Суммы — в валюте счёта: сумы, по валютному счёту — доллары.": "Koʻrsatkichlar, dasturlar boʻyicha oylik joylashtirish, banklar boʻyicha resurslar, depozitlar, apparat xarajatlari, valyuta hisobi va buxgalter izohlari (`findings`). Summalar hisob valyutasida: soʻm, valyuta hisobi boʻyicha — dollar.",
+    "Операции по счетам": "Hisoblar boʻyicha operatsiyalar",
+    "Фильтры: `year`, `account`, `category`, `direction`, `search` (контрагент, назначение, № документа).": "Filtrlar: `year`, `account`, `category`, `direction`, `search` (kontragent, toʻlov maqsadi, hujjat №).",
+    "Предоплата 100% за Услуги по возмещению финансовых расходов…": "Moliyaviy xarajatlarni qoplash xizmatlari uchun 100% oldindan toʻlov…",
+}
+
+UZ.update(TREASURY_UZ)
+
 _CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
 

@@ -48,6 +48,7 @@ class Module(StrEnum):
     MONITORING = "monitoring"
     YANGI_AVLOD = "yangi_avlod"
     VACANCIES = "vacancies"
+    TREASURY = "treasury"
 
 
 class Action(StrEnum):
@@ -95,6 +96,7 @@ MODULE_NAMES: dict[Module, str] = {
     Module.MONITORING: "Мониторинг «Кўмак» (Google Sheets)",
     Module.YANGI_AVLOD: "Заявки «Yangi avlod tadbirkorlari»",
     Module.VACANCIES: "Вакансии на сайте",
+    Module.TREASURY: "Бухгалтерия: казначейские счета",
 }
 
 ACTION_NAMES: dict[Action, str] = {
@@ -253,6 +255,13 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "vacancies.read": ("Просмотр вакансий", "Все вакансии, включая черновики и архив"),
     "vacancies.update": ("Изменение вакансий", "Текст, условия, повторная публикация и архив"),
     "vacancies.delete": ("Удаление вакансий", "Удаление вакансии"),
+    "treasury.read": (
+        "Просмотр казначейских счетов",
+        "Годовой дашборд, выписки и операции по лицевым счетам Фонда",
+    ),
+    "treasury.create": ("Загрузка выписок казначейства", "Загрузка выгрузок .xlsx / .xlsm по счетам"),
+    "treasury.update": ("Изменение казначейских счетов", "Название счёта на дашборде"),
+    "treasury.delete": ("Удаление выписок казначейства", "Удаление выписки вместе с операциями"),
 }
 
 

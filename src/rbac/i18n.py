@@ -555,6 +555,28 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
         "uz": ("Boʻsh ish oʻrinlarini oʻchirish", "Eʼlonni oʻchirish"),
         "en": ("Delete vacancies", "Delete a vacancy"),
     },
+    "treasury.read": {
+        "uz": (
+            "Gʻazna hisoblarini koʻrish",
+            "Jamgʻarma shaxsiy hisob raqamlari boʻyicha yillik dashbord, koʻchirmalar va operatsiyalar",
+        ),
+        "en": (
+            "View treasury accounts",
+            "Annual dashboard, statements and transactions of the Fund's treasury accounts",
+        ),
+    },
+    "treasury.create": {
+        "uz": ("Gʻazna koʻchirmalarini yuklash", "Hisoblar boʻyicha .xlsx / .xlsm koʻchirmalarni yuklash"),
+        "en": ("Upload treasury statements", "Upload .xlsx / .xlsm account exports"),
+    },
+    "treasury.update": {
+        "uz": ("Gʻazna hisoblarini oʻzgartirish", "Dashborddagi hisob nomi"),
+        "en": ("Edit treasury accounts", "Account name on the dashboard"),
+    },
+    "treasury.delete": {
+        "uz": ("Gʻazna koʻchirmalarini oʻchirish", "Koʻchirmani operatsiyalari bilan oʻchirish"),
+        "en": ("Delete treasury statements", "Delete a statement with its transactions"),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {
@@ -609,6 +631,7 @@ MODULE_I18N: dict[str, dict[str, str]] = {
         "en": "«Yangi avlod tadbirkorlari» requests",
     },
     Module.VACANCIES: {"uz": "Saytdagi boʻsh ish oʻrinlari", "en": "Website vacancies"},
+    Module.TREASURY: {"uz": "Buxgalteriya: gʻazna hisoblari", "en": "Accounting: treasury accounts"},
 }
 
 ACTION_I18N: dict[str, dict[str, str]] = {

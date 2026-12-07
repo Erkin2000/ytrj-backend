@@ -38,6 +38,7 @@ from src.product.apis import fund_category_api, fund_product_api, product_api
 from src.rbac.apis import permission_api, role_api
 from src.registry.apis import public_analytics_api, registry_api
 from src.website.apis import website_api
+from src.treasury.apis import treasury_api
 from src.vacancy.apis import vacancy_api
 from src.yangi_avlod.apis import yangi_avlod_api
 from src.yia.apis import yia_api
@@ -57,6 +58,7 @@ Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
 - **faq** — вопросы и ответы для сайта; ведёт отдел маркетинга (роль MARKETING).
 - **news** — новости сайта с фото: публикация сразу или в выбранное время; ведёт маркетинг.
 - **vacancy** — вакансии на сайте: 5 дней после публикации, затем архив; ведёт отдел кадров.
+- **treasury** — бухгалтерия: выписки казначейства по лицевым счетам и годовой дашборд Фонда.
 - **website** — события, «О нас», члены Совета, руководство, контакты (телефон, email) и отзывы на сайте; ведёт маркетинг.
 - **act** — договоры исполнителей и акты выполненных работ: подпись E-IMZO исполнителя и руководителя, проверка по QR.
 - **hr** — кадры: отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал просмотров), файлы.
@@ -132,6 +134,13 @@ TAGS_METADATA = [
     {
         "name": "Вакансии: управление",
         "description": "Вакансии Фонда: черновик, отложенная, на сайте 5 дней, архив (права vacancies.*).",
+    },
+    {
+        "name": "Бухгалтерия: казначейские счета",
+        "description": (
+            "Выписки казначейства по лицевым счетам Фонда, годовой дашборд и операции "
+            "(права treasury.*)."
+        ),
     },
     {"name": "Новости: сайт", "description": "Опубликованные новости для сайта."},
     {
@@ -324,6 +333,7 @@ app.include_router(yangi_avlod_api.public_router, prefix=API_PREFIX)
 app.include_router(yangi_avlod_api.router, prefix=API_PREFIX)
 app.include_router(vacancy_api.public_router, prefix=API_PREFIX)
 app.include_router(vacancy_api.router, prefix=API_PREFIX)
+app.include_router(treasury_api.router, prefix=API_PREFIX)
 # YIA Portal: list заявок и их файлы по ключу портала (не в /docs, см. YIA_ARIZALAR_API.md).
 yia_api.register(app)
 

@@ -898,3 +898,16 @@ class HrImportNoTableException(BadRequestException):
 class HrImportTooManyRowsException(BadRequestException):
     message = "Too many rows: at most 2000 employees per file"
     field = "file"
+
+
+class TreasuryStatementNotFoundException(NotFoundException):
+    message = "Treasury statement not found"
+
+
+class TreasuryAccountNotFoundException(NotFoundException):
+    message = "Treasury account not found"
+
+
+class TreasuryUploadException(BadRequestException):
+    message = "Invalid treasury statement upload"
+    field = "files"

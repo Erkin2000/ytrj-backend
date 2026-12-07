@@ -62,11 +62,19 @@ from src.website.models.website_model import (
     TestimonialORM,
     TestimonialTranslationORM,
 )
+from src.treasury.models.treasury_model import (
+    TreasuryAccountORM,
+    TreasuryStatementORM,
+    TreasuryTransactionORM,
+)
 from src.vacancy.models.vacancy_model import VacancyORM, VacancyTranslationORM
 from src.yangi_avlod.models.join_request_model import YangiAvlodRequestORM
 from src.yia.models import YiaApiKeyORM, YiaApplicationTombstoneORM, YiaPushQueueORM
 
 __all__ = [
+    "TreasuryAccountORM",
+    "TreasuryStatementORM",
+    "TreasuryTransactionORM",
     "HrAuditLogORM",
     "HrDepartmentORM",
     "HrEmployeeFileORM",
