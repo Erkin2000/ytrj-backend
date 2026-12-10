@@ -187,7 +187,7 @@ def test_lifecycle_with_grading(client, people):
 
     # Возврат на доработку, повторная сдача, приём с оценкой.
     r = client.post(f"{TASKS}/{tid}/return", headers=director, json={"comment": "Jadval yoʻq"})
-    assert data(r)["status"] == "IN_PROGRESS" and data(r)["rework_count"] == 1
+    assert data(r)["status"] == "RETURNED" and data(r)["rework_count"] == 1
     assert any(n["type"] == "TASK_RETURNED" for n in notifications(client, worker))
     client.post(f"{TASKS}/{tid}/submit", headers=worker, json={})
     r = client.post(
@@ -463,7 +463,12 @@ def test_review_outcomes(client, people, superadmin, reset_settings):
     # «Rahbar qaytardi».
     client.post(f"{TASKS}/{tid}/submit", headers=worker, json={})
     t = data(review(client, director, tid, outcome="RETURNED", comment="Jadval yoʻq"))
-    assert t["status"] == "IN_PROGRESS" and t["rework_count"] == 1 and t["fail_count"] == 1
+    assert (
+        t["status"] == "RETURNED"
+        and t["return_source"] == "CHECKER"
+        and t["rework_count"] == 1
+        and t["fail_count"] == 1
+    )
     assert t["review_outcome"] == "RETURNED" and t["next_penalty"] == 30
     items = data(client.get(TASKS, headers=worker, params={"scope": "assigned"}))["items"]
     listed = next(i for i in items if i["id"] == tid)
@@ -610,7 +615,7 @@ def reset_settings(client, superadmin):
 
 def put_settings(client, superadmin, **sections):
     current = data(client.get(SETTINGS, headers=superadmin))
-    for read_only in ("exempt_users", "updated_at", "updated_by"):
+    for read_only in ("exempt_users", "head_users", "updated_at", "updated_by"):
         current.pop(read_only)
     for name, values in sections.items():
         if isinstance(values, dict):
@@ -629,7 +634,7 @@ def test_settings_defaults_access_and_validation(client, superadmin, people, res
     assert defaults["kpi"]["quality"] == 60 and defaults["calendar"]["workdays"] == [0, 1, 2, 3, 4]
     assert defaults["reminders"]["report_hour"] == 17 and defaults["reports"]["editable_days"] == 3
     # tasks.* не даёт права менять настройки
-    for read_only in ("exempt_users", "updated_at", "updated_by"):
+    for read_only in ("exempt_users", "head_users", "updated_at", "updated_by"):
         defaults.pop(read_only)
     assert client.put(SETTINGS, headers=director, json=defaults).status_code == 403
     bad = {**defaults, "kpi": {**defaults["kpi"], "quality": 70}}
@@ -911,6 +916,193 @@ def test_people_only_hr_staff_by_department(client, people):
                 text("UPDATE hr_employees SET department_id = NULL WHERE department_id = ANY(:d)"),
                 {"d": depts},
             )
-            await session.execute(text("DELETE FROM hr_departments WHERE id = ANY(:d)"), {"d": depts})
+            await session.execute(
+                text("DELETE FROM hr_departments WHERE id = ANY(:d)"), {"d": depts}
+            )
 
         db_run(cleanup)
+
+
+REJECT_ROLE = "TEST_TASKS_REJECT"
+
+
+@pytest.fixture(scope="module")
+def reject_role(client, superadmin):
+    body = {
+        "code": REJECT_ROLE,
+        "translations": tr("TEST Отказ задач", "TEST Rad etish", "TEST Reject"),
+        "permissions": [*ALL_TASKS, "tasks.reject"],
+    }
+    r = client.post("/api/v1/roles", headers=superadmin, json=body)
+    assert r.status_code == 201, r.text
+    yield data(r)["id"]
+
+    async def run(session):
+        await session.execute(
+            text("DELETE FROM users WHERE role_id = (SELECT id FROM roles WHERE code = :c)"),
+            {"c": REJECT_ROLE},
+        )
+        await session.execute(text("DELETE FROM roles WHERE code = :c"), {"c": REJECT_ROLE})
+
+    db_run(run)
+
+
+def test_reject_by_head_and_on_behalf(client, api, people, reject_role, superadmin, reset_settings):
+    director, director_id = people["director"]
+    worker, worker_id = people["worker"]
+    # Rahbar: только tasks.reject; Mehroj (проверяющий): tasks.* и tasks.reject.
+    rahbar, rahbar_me = api.staff(
+        role_id=reject_role, permissions=["tasks.reject"], full_name="TEST Rahbar"
+    )
+    checker, checker_me = api.staff(
+        role_id=reject_role, permissions=[*ALL_TASKS, "tasks.reject"], full_name="TEST Mehroj"
+    )
+    settings = put_settings(client, superadmin, tasks={"head_user_ids": [rahbar_me["id"]]})
+    assert [u["id"] for u in settings["head_users"]] == [rahbar_me["id"]]
+
+    task = create(client, director, title="TEST rad etish", assignee_id=worker_id)
+    tid = task["id"]
+    # Не на проверке — нельзя; без tasks.reject — 403.
+    r = client.post(f"{TASKS}/{tid}/reject", headers=checker, json={"comment": "Yoʻq"})
+    assert r.status_code == 400 and r.json()["code"] == "task_transition"
+    client.post(f"{TASKS}/{tid}/submit", headers=worker, json={})
+    r = client.post(f"{TASKS}/{tid}/reject", headers=director, json={"comment": "Yoʻq"})
+    assert r.status_code == 403
+    r = client.post(f"{TASKS}/{tid}/reject", headers=checker, json={"comment": "  "})
+    assert r.status_code in (400, 422)
+
+    # Rahbar видит задачу на проверке (без tasks.read) и отказывает сам.
+    review_ids = [
+        t["id"]
+        for t in data(client.get(TASKS, headers=rahbar, params={"scope": "review"}))["items"]
+    ]
+    assert tid in review_ids
+    detail = data(client.get(f"{TASKS}/{tid}", headers=rahbar))
+    assert detail["can"]["reject"] is True and detail["can"]["reject_on_behalf"] is False
+    t = data(client.post(f"{TASKS}/{tid}/reject", headers=rahbar, json={"comment": "Qayta yozing"}))
+    assert t["status"] == "RETURNED" and t["return_source"] == "HEAD"
+    assert t["returned_on_behalf"] is False and t["rework_count"] == 1
+    assert t["review_comment"] == "Qayta yozing"
+    assert any(
+        n["type"] == "TASK_RETURNED" and n["params"]["source"] == "HEAD"
+        for n in notifications(client, worker)
+    )
+
+    # Исполнитель берёт в работу из RETURNED и сдаёт снова.
+    t = data(client.post(f"{TASKS}/{tid}/start", headers=worker))
+    assert t["status"] == "IN_PROGRESS"
+    client.post(f"{TASKS}/{tid}/submit", headers=worker, json={})
+
+    # Mehroj — от имени руководителя.
+    detail = data(client.get(f"{TASKS}/{tid}", headers=checker))
+    assert detail["can"]["reject"] and detail["can"]["reject_on_behalf"]
+    t = data(
+        client.post(
+            f"{TASKS}/{tid}/reject",
+            headers=checker,
+            json={"comment": "Rahbar aytdi", "on_behalf_of_head": True},
+        )
+    )
+    assert t["status"] == "RETURNED" and t["return_source"] == "HEAD"
+    assert t["returned_on_behalf"] is True
+
+    # Из RETURNED можно сразу сдать; Mehroj — от своего имени.
+    r = client.post(f"{TASKS}/{tid}/submit", headers=worker, json={"result_note": "Tuzatildi"})
+    assert data(r)["status"] == "REVIEW"
+    t = data(client.post(f"{TASKS}/{tid}/reject", headers=checker, json={"comment": "Imlo"}))
+    assert t["return_source"] == "CHECKER" and t["returned_on_behalf"] is False
+    assert t["rework_count"] == 3 and t["next_penalty"] == 30
+
+    # Доска: колонка RETURNED.
+    board = data(client.get(f"{TASKS}/board", headers=worker, params={"scope": "assigned"}))
+    assert tid in [c["id"] for c in board["columns"]["RETURNED"]]
+
+    # Список «Rad etilganlar».
+    rows = data(client.get(f"{TASKS}/returns", headers=director))["items"]
+    mine = [r for r in rows if r["task"]["id"] == tid]
+    assert [r["kind"] for r in mine] == ["CHECKER", "HEAD", "HEAD"]
+    assert [r["on_behalf"] for r in mine] == [False, True, False]
+    assert mine[2]["actor"]["id"] == rahbar_me["id"] and mine[2]["rejected"] is True
+    head_rows = data(client.get(f"{TASKS}/returns", headers=director, params={"kind": "HEAD"}))
+    assert {r["task"]["id"] for r in head_rows["items"]} >= {tid}
+    assert all(r["kind"] == "HEAD" for r in head_rows["items"])
+    # Исполнитель видит свои; чужой без tasks.read — нет.
+    assert any(
+        r["task"]["id"] == tid
+        for r in data(client.get(f"{TASKS}/returns", headers=worker))["items"]
+    )
+    other, _ = people["other"]
+    assert all(
+        r["task"]["id"] != tid for r in data(client.get(f"{TASKS}/returns", headers=other))["items"]
+    )
+
+    # KPI считает отказы как возвраты.
+    own = data(client.get(f"{TASKS}/dashboard", headers=worker, params={"user_id": worker_id}))
+    assert own["people"][0]["returned"] == 3
+    assert own["status_counts"]["RETURNED"] >= 1
+    assert director_id
+
+
+def test_due_time_overdue_and_on_time(client, people):
+    director, _ = people["director"]
+    worker, worker_id = people["worker"]
+    now = datetime.now(TASHKENT_TZ)
+    if now.hour == 0 or now.hour == 23:
+        pytest.skip("около полуночи время срока нельзя проверить в пределах дня")
+    past = (now - timedelta(minutes=30)).strftime("%H:%M")
+    future = (now + timedelta(minutes=30)).strftime("%H:%M")
+    day = now.date().isoformat()
+
+    late = create(client, director, assignee_id=worker_id, due_date=day, due_time=past)
+    assert late["due_time"] == f"{past}:00" and late["overdue"] is True
+    soon = create(client, director, assignee_id=worker_id, due_date=day, due_time=future)
+    assert soon["overdue"] is False
+    ids = [
+        t["id"]
+        for t in data(client.get(TASKS, headers=worker, params={"overdue": "true"}))["items"]
+    ]
+    assert late["id"] in ids and soon["id"] not in ids
+
+    client.post(f"{TASKS}/{late['id']}/submit", headers=worker, json={})
+    r = client.post(f"{TASKS}/{late['id']}/accept", headers=director, json={"score": 80})
+    assert data(r)["on_time"] is False
+    client.post(f"{TASKS}/{soon['id']}/submit", headers=worker, json={})
+    r = client.post(f"{TASKS}/{soon['id']}/accept", headers=director, json={"score": 80})
+    assert data(r)["on_time"] is True
+
+    # Без даты время не сохраняется; снять дату — время тоже снимается.
+    t = create(client, director, assignee_id=worker_id, due_time="10:00")
+    assert t["due_time"] is None
+    t = create(client, director, assignee_id=worker_id, due_date=day, due_time="18:00")
+    r = client.patch(f"{TASKS}/{t['id']}", headers=director, json={"due_date": None})
+    assert data(r)["due_date"] is None and data(r)["due_time"] is None
+
+
+def test_daily_summary(client, people):
+    director, _ = people["director"]
+    worker, worker_id = people["worker"]
+    other, _ = people["other"]
+    hr_card(people, worker_id)
+    done = create(client, director, title="TEST summary done", assignee_id=worker_id)
+    client.post(f"{TASKS}/{done['id']}/submit", headers=worker, json={"result_note": "Bo'ldi"})
+    client.post(f"{TASKS}/{done['id']}/accept", headers=director, json={"score": 90})
+    back = create(client, director, title="TEST summary back", assignee_id=worker_id)
+    client.post(f"{TASKS}/{back['id']}/submit", headers=worker, json={})
+    client.post(f"{TASKS}/{back['id']}/return", headers=director, json={"comment": "Qayta"})
+
+    assert client.get(f"{TASKS}/daily-summary", headers=other).status_code == 403
+    summary = data(client.get(f"{TASKS}/daily-summary", headers=director))
+    assert summary["report_date"] == today().isoformat()
+    people_rows = [p for d in summary["departments"] for p in d["people"]]
+    me = next(p for p in people_rows if p["user"]["id"] == worker_id)
+    assert {t["id"] for t in me["assigned"]} >= {done["id"], back["id"]}
+    accepted = next(t for t in me["done"] if t["id"] == done["id"])
+    assert accepted["score"] == 90
+    returned = next(t for t in me["returned"] if t["id"] == back["id"])
+    assert returned["comment"] == "Qayta" and returned["kind"] == "CHECKER"
+    assert me["open"] >= 1
+    totals = summary["totals"]
+    assert totals["done"] >= 1 and totals["returned"] >= 1 and totals["people"] >= 1
+    if summary["workday"]:
+        assert me["report_required"] is True and me["report"] is None
+        assert totals["reports_missing"] >= 1

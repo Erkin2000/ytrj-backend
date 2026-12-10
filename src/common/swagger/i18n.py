@@ -1241,6 +1241,18 @@ TASKS_UZ: dict[str, str] = {
     "Что мешает.": "Nima xalaqit bermoqda.",
     "Что сделано за день.": "Kun davomida nima qilindi.",
     "Что сделано, где результат.": "Nima qilindi, natija qayerda.",
+    "Kunlik hisobot: сводка за день по отделам и сотрудникам (для печати)": "Kunlik hisobot: boʻlimlar va xodimlar boʻyicha kunlik yigʻma (chop etish uchun)",
+    "Rad etilganlar: возвраты и отказы по задачам": "Rad etilganlar: vazifalar boʻyicha qaytarishlar va rad etishlar",
+    "Rad etish: вернуть с проверки исполнителю с причиной (нужно tasks.reject)": "Rad etish: tekshiruvdan ijrochiga sabab bilan qaytarish (tasks.reject kerak)",
+    "Активные сотрудники с активной карточкой в кадрах (тестовые учётки без карточки не попадают), по отделам; до 300.": "Kadrlarda faol kartochkasi bor faol xodimlar (kartochkasiz test hisoblari kirmaydi), boʻlimlar boʻyicha; 300 tagacha.",
+    "Время срока (Ташкент); без него — до конца дня `due_date`.": "Muddat vaqti (Toshkent); boʻlmasa — `due_date` kunining oxirigacha.",
+    "Для RETURNED: вернуть от имени руководителя («Rahbar nomidan»).": "RETURNED uchun: rahbar nomidan qaytarish («Rahbar nomidan»).",
+    "Каждый возврат с проверки — «Rahbar qaytardi» (руководитель или от его имени), возврат проверяющего и «Bajarilmadi» — с причиной, кто и когда. С tasks.read — все; иначе — по вашим задачам, задачам ваших отделов и возвраты, сделанные вами.": "Tekshiruvdan har bir qaytarish — «Rahbar qaytardi» (rahbar yoki uning nomidan), tekshiruvchi qaytarishi va «Bajarilmadi» — sababi, kim va qachon. tasks.read bilan — hammasi; aks holda — sizning vazifalaringiz, boʻlimlaringiz vazifalari va siz qilgan qaytarishlar.",
+    "Нужно tasks.read или tasks.approve. По каждому сотруднику: новые задачи, сданные, принятые с оценкой, возвращённые с причиной, просроченные и ежедневный отчёт.": "tasks.read yoki tasks.approve kerak. Har bir xodim boʻyicha: yangi vazifalar, topshirilganlar, baho bilan qabul qilinganlar, sabab bilan qaytarilganlar, muddati oʻtganlar va kunlik hisobot.",
+    "Отказ от имени руководителя («Rahbar nomidan»): проверяющий вносит решение руководителя. Руководителю самому не нужно.": "Rahbar nomidan rad etish («Rahbar nomidan»): tekshiruvchi rahbar qarorini kiritadi. Rahbarning oʻziga kerak emas.",
+    "Причина отказа — обязательна.": "Rad etish sababi — majburiy.",
+    "Руководители (rahbar): их отказ — «Rahbar qaytardi». Остальные с tasks.reject отказывают от своего имени или от имени руководителя.": "Rahbarlar: ularning rad etishi — «Rahbar qaytardi». tasks.reject bor boshqalar oʻz nomidan yoki rahbar nomidan rad etadi.",
+    "Только задача на проверке; исполнитель не может отказать себе. Руководитель (из настроек задач) — «Rahbar qaytardi»; проверяющий — от своего имени или с `on_behalf_of_head` от имени руководителя. Задача получает статус RETURNED, исполнитель дорабатывает и сдаёт снова; возврат снижает итоговую оценку.": "Faqat tekshiruvdagi vazifa; ijrochi oʻz vazifasini rad eta olmaydi. Rahbar (vazifalar sozlamalaridan) — «Rahbar qaytardi»; tekshiruvchi — oʻz nomidan yoki `on_behalf_of_head` bilan rahbar nomidan. Vazifa RETURNED statusini oladi, ijrochi tuzatib qayta topshiradi; qaytarish yakuniy bahoni pasaytiradi.",
 }
 UZ.update(TASKS_UZ)
 

@@ -40,8 +40,9 @@ from src.task import config
 from src.task.enums import (
     CLOSED_STATUSES,
     OPEN_STATUSES,
-    TASHKENT_TZ,
+    WORK_STATUSES,
     NotificationType,
+    ReturnSource,
     ReviewOutcome,
     TaskEventType,
     TaskScope,
@@ -75,6 +76,7 @@ from src.task.schemas.task_schema import (
     TaskPeopleFilterDTO,
     TaskPersonDTO,
     TaskProgressDTO,
+    TaskRejectDTO,
     TaskReturnDTO,
     TaskReviewDTO,
     TaskSubmitDTO,
@@ -85,17 +87,18 @@ from src.task.services.common import (
     checklist_dtos,
     department_head_user_id,
     department_member_ids,
+    due_moment,
     ensure_staff,
     headed_department_ids,
     hr_cards,
     is_staff_user,
     manager_of,
     notify,
+    overdue_clause,
     person,
     staff_users_stmt,
     task_item,
     task_link,
-    today,
     utcnow,
 )
 from src.task.storage import TaskFileStorage
@@ -104,6 +107,11 @@ from src.utils.base_service import BaseService
 
 def can(user: CurrentUserDTO, code: str) -> bool:
     return user.has_permission(code)
+
+
+def is_head_user(user: CurrentUserDTO) -> bool:
+    """Руководитель (rahbar) по настройкам задач: его возврат — «Rahbar qaytardi»."""
+    return user.id in config.current().tasks.head_user_ids
 
 
 class TaskService(BaseService):
@@ -131,16 +139,17 @@ class TaskService(BaseService):
         manage = can(user, "tasks.update")
         status = TaskStatus(task.status)
         is_open = status in OPEN_STATUSES
-        work = (is_assignee or manage) and status in (TaskStatus.TODO, TaskStatus.IN_PROGRESS)
+        work = (is_assignee or manage) and status in WORK_STATUSES
         reviewer = (
             not is_assignee
             and (is_reviewer or can(user, "tasks.approve"))
             and status == TaskStatus.REVIEW
         )
+        reject = not is_assignee and can(user, "tasks.reject") and status == TaskStatus.REVIEW
         return TaskCanDTO(
             edit=(is_creator or manage) and is_open,
             delete=can(user, "tasks.delete") or (is_creator and status == TaskStatus.TODO),
-            start=(is_assignee or manage) and status == TaskStatus.TODO,
+            start=(is_assignee or manage) and status in (TaskStatus.TODO, TaskStatus.RETURNED),
             progress=work,
             submit=work,
             review=reviewer,
@@ -151,7 +160,9 @@ class TaskService(BaseService):
             checklist=(is_creator or is_assignee or manage) and is_open,
             delegate=task.department_id is not None
             and (is_head or is_creator or manage)
-            and status in (TaskStatus.TODO, TaskStatus.IN_PROGRESS),
+            and status in WORK_STATUSES,
+            reject=reject,
+            reject_on_behalf=(reject or reviewer) and not is_head_user(user),
         )
 
     def _require(self, allowed: bool) -> None:
@@ -174,6 +185,10 @@ class TaskService(BaseService):
             user.id not in task.participant_ids
             and not self._heads(task)
             and not can(user, "tasks.read")
+            and not (
+                can(user, "tasks.reject")
+                and task.status in (TaskStatus.REVIEW, TaskStatus.RETURNED)
+            )
         ):
             # Чужая задача без права просмотра — как будто её нет.
             raise TaskNotFoundException()
@@ -280,7 +295,10 @@ class TaskService(BaseService):
                 return stmt.where(TaskORM.creator_id == uid)
             case TaskScope.REVIEW:
                 mine = TaskORM.reviewer_id == uid
-                if can(user, "tasks.approve"):
+                if can(user, "tasks.reject"):
+                    # Руководитель и проверяющий с правом отказа видят всё на проверке.
+                    mine = TaskORM.id.is_not(None)
+                elif can(user, "tasks.approve"):
                     mine = or_(mine, TaskORM.reviewer_id.is_(None))
                 return stmt.where(
                     TaskORM.status == TaskStatus.REVIEW, TaskORM.assignee_id != uid, mine
@@ -335,7 +353,7 @@ class TaskService(BaseService):
             stmt = stmt.where(TaskORM.priority == filters.priority)
         if filters.overdue:
             stmt = stmt.where(
-                TaskORM.due_date < today(),
+                overdue_clause(),
                 TaskORM.status.not_in([s.value for s in CLOSED_STATUSES]),
             )
         closed = TaskORM.status.in_([s.value for s in CLOSED_STATUSES])
@@ -452,6 +470,7 @@ class TaskService(BaseService):
             labels=data.labels,
             start_date=data.start_date,
             due_date=data.due_date,
+            due_time=data.due_time if data.due_date else None,
             progress=0,
             position=await self._next_position(TaskStatus.TODO),
             checklist=[
@@ -543,13 +562,15 @@ class TaskService(BaseService):
             if name in fields and value is not None and value != getattr(task, name):
                 setattr(task, name, value)
                 changed.append(name)
-        for name in ("description", "start_date", "due_date"):
+        for name in ("description", "start_date", "due_date", "due_time"):
             value = getattr(data, name)
             if name in fields and value != getattr(task, name):
                 setattr(task, name, value if value != "" else None)
                 changed.append(name)
         if task.start_date and task.due_date and task.due_date < task.start_date:
             raise TaskDatesException()
+        if task.due_date is None:
+            task.due_time = None
 
         if changed:
             event = TaskEventType.ASSIGNED if changed == ["assignee"] else TaskEventType.UPDATED
@@ -635,7 +656,7 @@ class TaskService(BaseService):
 
     async def start(self, user: CurrentUserDTO, task_id: int) -> TaskDTO:
         task = await self._get_visible(user, task_id)
-        if task.status != TaskStatus.TODO:
+        if task.status not in (TaskStatus.TODO, TaskStatus.RETURNED):
             raise TaskTransitionException()
         self._require(self._can(user, task).start)
         self._to_in_progress(task)
@@ -651,7 +672,7 @@ class TaskService(BaseService):
         self, user: CurrentUserDTO, task_id: int, data: TaskProgressDTO
     ) -> TaskDTO:
         task = await self._get_visible(user, task_id)
-        if task.status not in (TaskStatus.TODO, TaskStatus.IN_PROGRESS):
+        if task.status not in WORK_STATUSES:
             raise TaskTransitionException()
         self._require(self._can(user, task).progress)
         self.apply_progress(task, user, data.progress)
@@ -669,7 +690,7 @@ class TaskService(BaseService):
 
     async def submit(self, user: CurrentUserDTO, task_id: int, data: TaskSubmitDTO) -> TaskDTO:
         task = await self._get_visible(user, task_id)
-        if task.status not in (TaskStatus.TODO, TaskStatus.IN_PROGRESS):
+        if task.status not in WORK_STATUSES:
             raise TaskTransitionException()
         self._require(self._can(user, task).submit)
         if config.current().tasks.require_result_note and not (data.result_note or "").strip():
@@ -730,7 +751,27 @@ class TaskService(BaseService):
         else:
             if comment is None:
                 raise TaskReviewReasonRequiredException()
-            self._send_back(task, user, data.outcome, comment)
+            self._send_back(task, user, data.outcome, comment, data.on_behalf_of_head)
+        await self.db.commit()
+        return await self._detail(user, task_id)
+
+    async def reject(self, user: CurrentUserDTO, task_id: int, data: TaskRejectDTO) -> TaskDTO:
+        """Отказ: руководитель (или проверяющий — от своего имени или «Rahbar nomidan»)
+        возвращает задачу с проверки исполнителю со статусом RETURNED и причиной.
+        Как и возврат, снижает итоговую оценку при приёмке."""
+        task = await self._get_visible(user, task_id)
+        if task.status != TaskStatus.REVIEW:
+            raise TaskTransitionException()
+        if task.assignee_id == user.id:
+            raise TaskSelfReviewException()
+        if not can(user, "tasks.reject"):
+            raise PermissionDeniedException()
+        comment = (data.comment or "").strip()
+        if not comment:
+            raise TaskReviewReasonRequiredException()
+        self._send_back(
+            task, user, ReviewOutcome.RETURNED, comment, data.on_behalf_of_head, rejected=True
+        )
         await self.db.commit()
         return await self._detail(user, task_id)
 
@@ -758,8 +799,8 @@ class TaskService(BaseService):
         task.score_penalty = penalty
         task.completed_at = task.reviewed_at
         # «В срок» — сдано на проверку не позже срока (ожидание проверки исполнителю не в минус).
-        submitted_day = (task.submitted_at or task.reviewed_at).astimezone(TASHKENT_TZ).date()
-        task.on_time = task.due_date is None or submitted_day <= task.due_date
+        deadline = due_moment(task.due_date, task.due_time)
+        task.on_time = deadline is None or (task.submitted_at or task.reviewed_at) <= deadline
         self._event(
             task,
             user,
@@ -779,27 +820,50 @@ class TaskService(BaseService):
         )
 
     def _send_back(
-        self, task: TaskORM, user: CurrentUserDTO, outcome: ReviewOutcome, comment: str
+        self,
+        task: TaskORM,
+        user: CurrentUserDTO,
+        outcome: ReviewOutcome,
+        comment: str,
+        on_behalf_of_head: bool = False,
+        rejected: bool = False,
     ) -> None:
+        """Вернуть исполнителю. «Не выполнено» — снова «в работе» (провал для KPI);
+        возврат и отказ — статус RETURNED с отметкой, кто вернул: руководитель
+        (сам или от его имени) или проверяющий."""
         not_done = outcome == ReviewOutcome.NOT_DONE
         self._mark_reviewed(task, user, outcome, comment)
-        task.status = TaskStatus.IN_PROGRESS
         task.progress = min(task.progress, 90)
+        params = {"task_id": task.id, "title": task.title, "comment": comment[:200]}
         if not_done:
+            task.status = TaskStatus.IN_PROGRESS
             task.fail_count = (task.fail_count or 0) + 1
+            task.return_source = None
+            task.returned_on_behalf = False
+            self._event(task, user, TaskEventType.NOT_DONE, comment=comment)
         else:
+            head = is_head_user(user)
+            on_behalf = on_behalf_of_head and not head
+            source = ReturnSource.HEAD if head or on_behalf else ReturnSource.CHECKER
+            task.status = TaskStatus.RETURNED
             task.rework_count += 1
-        self._event(
-            task,
-            user,
-            TaskEventType.NOT_DONE if not_done else TaskEventType.RETURNED,
-            comment=comment,
-        )
+            task.return_source = source
+            task.returned_on_behalf = on_behalf
+            self._event(
+                task,
+                user,
+                TaskEventType.REJECTED if rejected else TaskEventType.RETURNED,
+                comment=comment,
+                source=source,
+                on_behalf=on_behalf,
+            )
+            params |= {"source": source, "on_behalf": on_behalf}
+        task.position = 0
         notify(
             self.db.session,
             [task.assignee_id],
             NotificationType.TASK_NOT_DONE if not_done else NotificationType.TASK_RETURNED,
-            {"task_id": task.id, "title": task.title, "comment": comment[:200]},
+            params,
             task_link(task.id),
             exclude=user.id,
         )
@@ -825,6 +889,8 @@ class TaskService(BaseService):
         task.score = None
         task.score_penalty = None
         task.review_outcome = None
+        task.return_source = None
+        task.returned_on_behalf = False
         task.on_time = None
         task.reviewed_at = None
         task.reviewed_by_id = None
@@ -841,14 +907,14 @@ class TaskService(BaseService):
         rights = self._can(user, task)
         if target == current:
             self._require(user.id in task.participant_ids or can(user, "tasks.update"))
-        elif current == TaskStatus.TODO and target == TaskStatus.IN_PROGRESS:
+        elif current in (TaskStatus.TODO, TaskStatus.RETURNED) and target == TaskStatus.IN_PROGRESS:
             self._require(rights.start)
             self._to_in_progress(task)
             self._event(task, user, TaskEventType.STARTED)
         elif current == TaskStatus.IN_PROGRESS and target == TaskStatus.TODO:
             self._require(rights.progress)
             task.status = TaskStatus.TODO
-        elif current in (TaskStatus.TODO, TaskStatus.IN_PROGRESS) and target == TaskStatus.REVIEW:
+        elif current in WORK_STATUSES and target == TaskStatus.REVIEW:
             self._require(rights.submit)
             if config.current().tasks.require_result_note:
                 raise TaskResultNoteRequiredException()

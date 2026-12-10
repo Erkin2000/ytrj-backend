@@ -93,6 +93,14 @@ class TaskRuleSettings(BaseModel):
     not_done_penalty: int = Field(
         20, ge=0, le=100, description="Сколько баллов снять с оценки за каждое «не выполнено»."
     )
+    head_user_ids: list[int] = Field(
+        default_factory=list,
+        max_length=50,
+        description=(
+            "Руководители (rahbar): их отказ — «Rahbar qaytardi». Остальные с tasks.reject "
+            "отказывают от своего имени или от имени руководителя."
+        ),
+    )
 
     def penalty(self, rework_count: int, fail_count: int) -> int:
         """Сколько снять с оценки при приёмке, до ограничения самой оценкой."""
@@ -145,6 +153,7 @@ class TaskSettingsDTO(BaseModel):
     def _unique(self) -> "TaskSettingsDTO":
         self.disabled_notifications = sorted(set(self.disabled_notifications))
         self.reports.exempt_user_ids = sorted(set(self.reports.exempt_user_ids))
+        self.tasks.head_user_ids = sorted(set(self.tasks.head_user_ids))
         return self
 
 
@@ -154,5 +163,6 @@ class TaskSettingsViewDTO(TaskSettingsDTO):
     model_config = ConfigDict(extra="ignore")
 
     exempt_users: list[ActorDTO] = Field(default_factory=list)
+    head_users: list[ActorDTO] = Field(default_factory=list)
     updated_at: datetime | None = None
     updated_by: ActorDTO | None = None

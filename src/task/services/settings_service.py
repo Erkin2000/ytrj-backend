@@ -21,16 +21,24 @@ class TaskSettingsService(BaseService):
         row = await session.get(TaskSettingsORM, config.SETTINGS_ID, populate_existing=True)
         settings = config.parse(row.data if row else None)
         config.use(settings)
-        ids = settings.reports.exempt_user_ids
-        users = (
-            list(await session.scalars(select(UserORM).where(UserORM.id.in_(ids)))) if ids else []
+        ids = set(settings.reports.exempt_user_ids) | set(settings.tasks.head_user_ids)
+        found = (
+            {u.id: u for u in await session.scalars(select(UserORM).where(UserORM.id.in_(ids)))}
+            if ids
+            else {}
         )
+
+        def actors(user_ids: list[int]):
+            rows = [found[i] for i in user_ids if i in found]
+            return [actor(u) for u in sorted(rows, key=lambda u: u.full_name or u.username)]
+
         editor = (
             await session.get(UserORM, row.updated_by_id) if row and row.updated_by_id else None
         )
         return TaskSettingsViewDTO(
             **settings.model_dump(),
-            exempt_users=[actor(u) for u in sorted(users, key=lambda u: u.full_name or u.username)],
+            exempt_users=actors(settings.reports.exempt_user_ids),
+            head_users=actors(settings.tasks.head_user_ids),
             updated_at=row.updated_at if row else None,
             updated_by=actor(editor),
         )

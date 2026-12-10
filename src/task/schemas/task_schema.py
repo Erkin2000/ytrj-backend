@@ -1,11 +1,11 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from src.application.schemas.application_schema import ActorDTO
-from src.task.enums import ReviewOutcome, TaskPriority, TaskScope, TaskStatus
+from src.task.enums import ReturnSource, ReviewOutcome, TaskPriority, TaskScope, TaskStatus
 
 TitleStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=255)]
 TextStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20000)]
@@ -131,6 +131,9 @@ class TaskCreateDTO(BaseModel):
     labels: list[LabelStr] = Field(default_factory=list, max_length=10)
     start_date: date | None = None
     due_date: date | None = None
+    due_time: time | None = Field(
+        None, description="Время срока (Ташкент); без него — до конца дня `due_date`."
+    )
     checklist: list[ItemStr] = Field(default_factory=list, max_length=50)
 
     @field_validator("labels")
@@ -155,6 +158,7 @@ class TaskUpdateDTO(BaseModel):
     labels: list[LabelStr] | None = Field(None, max_length=10)
     start_date: date | None = None
     due_date: date | None = None
+    due_time: time | None = None
 
     @field_validator("labels")
     @classmethod
@@ -189,6 +193,17 @@ class TaskReturnDTO(BaseModel):
     comment: RequiredTextStr = Field(description="Что доработать.")
 
 
+class TaskRejectDTO(BaseModel):
+    comment: RequiredTextStr = Field(description="Причина отказа — обязательна.")
+    on_behalf_of_head: bool = Field(
+        False,
+        description=(
+            "Отказ от имени руководителя («Rahbar nomidan»): проверяющий вносит решение "
+            "руководителя. Руководителю самому не нужно."
+        ),
+    )
+
+
 class TaskDelegateDTO(BaseModel):
     assignee_id: int = Field(description="Сотрудник отдела задачи, кому её передать.")
 
@@ -204,6 +219,9 @@ class TaskReviewDTO(BaseModel):
     )
     score: Percent | None = Field(None, description="Оценка 0–100% — обязательна для GOOD.")
     comment: TextStr | None = Field(None, description="Комментарий; для возврата — причина.")
+    on_behalf_of_head: bool = Field(
+        False, description="Для RETURNED: вернуть от имени руководителя («Rahbar nomidan»)."
+    )
 
 
 class TaskCommentCreateDTO(BaseModel):
@@ -279,6 +297,10 @@ class TaskCanDTO(BaseModel):
     delegate: bool = Field(
         False, description="Глава отдела задачи может передать её сотруднику отдела."
     )
+    reject: bool = Field(False, description="Отказать (вернуть с проверки), нужно tasks.reject.")
+    reject_on_behalf: bool = Field(
+        False, description="Можно отметить отказ «от имени руководителя»."
+    )
 
 
 class ChecklistItemDTO(BaseModel):
@@ -310,6 +332,7 @@ class TaskListItemDTO(BaseModel):
     labels: list[str]
     start_date: date | None = None
     due_date: date | None = None
+    due_time: time | None = None
     overdue: bool
     progress: int
     position: float
@@ -318,6 +341,10 @@ class TaskListItemDTO(BaseModel):
     rework_count: int
     fail_count: int = 0
     review_outcome: ReviewOutcome | None = None
+    return_source: ReturnSource | None = Field(
+        None, description="Кто вернул последним: HEAD — руководитель, CHECKER — проверяющий."
+    )
+    returned_on_behalf: bool = Field(False, description="Проверяющий вернул от имени руководителя.")
     checklist_total: int
     checklist_done: int
     attachments_count: int
@@ -360,7 +387,9 @@ class TaskEventDTO(BaseModel):
 
 class TaskBoardDTO(BaseModel):
     columns: dict[TaskStatus, list[TaskListItemDTO]] = Field(
-        description="TODO, IN_PROGRESS, REVIEW, DONE (DONE — завершённые за последние 30 дней)."
+        description=(
+            "TODO, IN_PROGRESS, RETURNED, REVIEW, DONE (DONE — завершённые за последние дни)."
+        )
     )
 
 

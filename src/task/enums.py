@@ -9,12 +9,21 @@ TASHKENT_TZ = timezone(timedelta(hours=5), name="Asia/Tashkent")
 class TaskStatus(StrEnum):
     TODO = "TODO"
     IN_PROGRESS = "IN_PROGRESS"
+    # Вернули исполнителю с проверки («Rahbar qaytardi» / «Qaytarildi»): снова в работе.
+    RETURNED = "RETURNED"
     REVIEW = "REVIEW"
     DONE = "DONE"
     CANCELLED = "CANCELLED"
 
 
-OPEN_STATUSES = (TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.REVIEW)
+OPEN_STATUSES = (
+    TaskStatus.TODO,
+    TaskStatus.IN_PROGRESS,
+    TaskStatus.RETURNED,
+    TaskStatus.REVIEW,
+)
+# Исполнитель работает: можно менять прогресс и сдавать на проверку.
+WORK_STATUSES = (TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.RETURNED)
 CLOSED_STATUSES = (TaskStatus.DONE, TaskStatus.CANCELLED)
 
 
@@ -46,6 +55,13 @@ class ReviewOutcome(StrEnum):
     NOT_DONE = "NOT_DONE"
 
 
+class ReturnSource(StrEnum):
+    """Кто вернул задачу с проверки: руководитель (сам или от его имени) или проверяющий."""
+
+    HEAD = "HEAD"
+    CHECKER = "CHECKER"
+
+
 class TaskEventType(StrEnum):
     CREATED = "CREATED"
     UPDATED = "UPDATED"
@@ -55,6 +71,7 @@ class TaskEventType(StrEnum):
     SUBMITTED = "SUBMITTED"
     RETURNED = "RETURNED"
     NOT_DONE = "NOT_DONE"
+    REJECTED = "REJECTED"
     ACCEPTED = "ACCEPTED"
     CANCELLED = "CANCELLED"
     REOPENED = "REOPENED"

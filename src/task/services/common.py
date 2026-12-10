@@ -1,9 +1,9 @@
 """Общее для задач, отчётов и KPI: кто «сотрудник», люди из кадров, рабочие дни, уведомления."""
 
 from collections.abc import Iterable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -198,11 +198,35 @@ async def manager_of(session: AsyncSession, user_id: int) -> int | None:
     return None
 
 
+END_OF_DAY = time(23, 59, 59)
+
+
+def due_moment(due_date: date | None, due_time: time | None) -> datetime | None:
+    """Срок как момент по Ташкенту: дата и время, без времени — конец дня."""
+    if due_date is None:
+        return None
+    return datetime.combine(due_date, due_time or END_OF_DAY, tzinfo=TASHKENT_TZ)
+
+
 def is_overdue(task: TaskORM, on: date | None = None) -> bool:
-    return (
-        task.due_date is not None
-        and task.status not in CLOSED_STATUSES
-        and task.due_date < (on or today())
+    """Срок прошёл, а задача не закрыта. `on` — «на конец этого дня» (для прошлых дат)."""
+    if task.due_date is None or task.status in CLOSED_STATUSES:
+        return False
+    if on is not None and on != today():
+        return task.due_date < on
+    return due_moment(task.due_date, task.due_time) < datetime.now(TASHKENT_TZ)
+
+
+def overdue_clause():
+    """SQL: срок прошёл (дата раньше сегодня или сегодня, но время уже прошло)."""
+    now = datetime.now(TASHKENT_TZ)
+    return or_(
+        TaskORM.due_date < now.date(),
+        and_(
+            TaskORM.due_date == now.date(),
+            TaskORM.due_time.is_not(None),
+            TaskORM.due_time < now.time().replace(tzinfo=None),
+        ),
     )
 
 
@@ -226,6 +250,7 @@ def task_item(task: TaskORM) -> TaskListItemDTO:
         labels=task.labels or [],
         start_date=task.start_date,
         due_date=task.due_date,
+        due_time=task.due_time,
         overdue=is_overdue(task),
         progress=task.progress,
         position=task.position,
@@ -234,6 +259,8 @@ def task_item(task: TaskORM) -> TaskListItemDTO:
         rework_count=task.rework_count,
         fail_count=task.fail_count or 0,
         review_outcome=task.review_outcome,
+        return_source=task.return_source,
+        returned_on_behalf=bool(task.returned_on_behalf),
         checklist_total=len(task.checklist),
         checklist_done=sum(1 for item in task.checklist if item.done),
         attachments_count=len(task.attachments),
