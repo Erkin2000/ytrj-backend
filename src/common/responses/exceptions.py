@@ -648,6 +648,24 @@ class EimzoSignerMismatchException(ForbiddenException):
     message = "The E-IMZO key belongs to another person: sign with your own key"
 
 
+# ---------- подтверждение подписи (E-IMZO или пароль в PASSWORD_ONLY_MODE) ----------
+
+
+class SignCodeRequiredException(BadRequestException):
+    code = "sign_code_required"
+    message = "E-IMZO code is required to sign"
+
+
+class SignPasswordRequiredException(BadRequestException):
+    code = "sign_password_required"
+    message = "Password is required to sign"
+
+
+class InvalidSignPasswordException(ForbiddenException):
+    code = "invalid_sign_password"
+    message = "Password is incorrect"
+
+
 # ---------- бюллетени Совета ----------
 
 

@@ -55,6 +55,7 @@ from src.act.schemas.act_schema import (
 from src.act.storage import ActFileStorage
 from src.act.text import act_number
 from src.auth.services.eimzo_service import EimzoService
+from src.auth.services.signer_service import confirm_signer
 from src.common.responses.exceptions import (
     ActAttachmentNotFoundException,
     ActContentChangedException,
@@ -69,7 +70,6 @@ from src.common.responses.exceptions import (
     ActStatusException,
     ContractClosedException,
     ContractNotFoundException,
-    EimzoSignerMismatchException,
     PermissionDeniedException,
     UserNotFoundException,
 )
@@ -381,15 +381,13 @@ class ActService(BaseService):
         missing = self.missing(act)
         return ActSubmissionCheckDTO(ready=not missing, missing=missing)
 
-    async def _certificate(self, code: str, user_id: int):
-        """Проверяет код моста E-IMZO и что ключ принадлежит этому пользователю."""
+    async def _certificate(self, code: str | None, password: str | None, user_id: int):
+        """Проверяет код моста E-IMZO (или пароль в PASSWORD_ONLY_MODE) и что
+        подписывает именно этот пользователь."""
         person = await self.db.user.get_orm_by_id(user_id)
         if person is None:
             raise UserNotFoundException()
-        certificate = await self.eimzo.verify_code(code)
-        if not person.pinfl or certificate.pinfl != person.pinfl:
-            raise EimzoSignerMismatchException()
-        return certificate
+        return await confirm_signer(person, code=code, password=password, eimzo=self.eimzo)
 
     @staticmethod
     def _signature(act: ActORM, role: ActSignerRole, user: CurrentUserDTO, certificate, previous):
@@ -411,13 +409,15 @@ class ActService(BaseService):
             ),
         )
 
-    async def submit(self, act_id: int, code: str, user: CurrentUserDTO) -> ActDetailDTO:
+    async def submit(
+        self, act_id: int, code: str | None, user: CurrentUserDTO, password: str | None = None
+    ) -> ActDetailDTO:
         act = await self._editable(act_id, user)
         missing = self.missing(act)
         if missing:
             raise ActNotReadyException(missing)
         await self._check_period(act.contract, act.period_from, act.period_to, act.id)
-        certificate = await self._certificate(code, user.id)
+        certificate = await self._certificate(code, password, user.id)
 
         previous_status = act.status
         act.content_hash = content_hash(act)
@@ -513,14 +513,16 @@ class ActService(BaseService):
         await self.db.commit()
         return self._detail(await self._reload(act.id), user)
 
-    async def sign(self, act_id: int, code: str, user: CurrentUserDTO) -> ActDetailDTO:
+    async def sign(
+        self, act_id: int, code: str | None, user: CurrentUserDTO, password: str | None = None
+    ) -> ActDetailDTO:
         act = await self._fund(act_id, user, for_update=True)
         if not self._is_approver(act, user):
             raise ActNotApproverException()
         if act.status != ActStatus.ACCEPTED:
             raise ActStatusException()
         self._assert_unchanged(act)
-        certificate = await self._certificate(code, user.id)
+        certificate = await self._certificate(code, password, user.id)
 
         contractor_signature = next(
             (s for s in act.signatures if s.role == ActSignerRole.CONTRACTOR), None

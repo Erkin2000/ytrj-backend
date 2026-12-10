@@ -94,6 +94,12 @@ class Settings(BaseSettings):
     EIMZO_CLIENT_SECRET: str = ""
     EIMZO_TIMEOUT_SECONDS: float = 10.0
 
+    # ---------- режим «только логин и пароль» (стенд для тестирования кибербезопасности) ----------
+    # True — все роли (включая заявителя и члена Совета) входят по логину и паролю, а
+    # подписание бюллетеня и акта подтверждается паролем пользователя вместо ключа E-IMZO
+    # (поле `password` вместо `code`). На боевом сервере должно быть False.
+    PASSWORD_ONLY_MODE: bool = False
+
     # ---------- интеграция заявок с YIA Portal (YIA_ARIZALAR_API.md) ----------
     # Push: каждая созданная / изменённая / удалённая заявка отправляется порталу
     # POST {YIA_API_URL}{YIA_APPLICATIONS_PUSH_URL}. Токен — тот же client_credentials

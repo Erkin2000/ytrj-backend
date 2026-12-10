@@ -83,7 +83,8 @@ class BulletinCancelDTO(BaseModel):
 class BulletinSignDTO(BaseModel):
     decision: BulletinDecision = Field(description="`AGREE` — «Согласен», `AGAINST` — «Против».")
     comment: CommentStr | None = Field(default=None, description="Комментарий к решению.")
-    code: str = Field(
+    code: str | None = Field(
+        default=None,
         min_length=1,
         max_length=512,
         description=(
@@ -91,6 +92,12 @@ class BulletinSignDTO(BaseModel):
             "ПИНФЛ сертификата должен совпадать с ПИНФЛ члена Совета. "
             "При `EIMZO_MOCK=true` — `mock-<ПИНФЛ>`."
         ),
+    )
+    password: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=512,
+        description="Пароль пользователя вместо ключа E-IMZO — только в режиме `PASSWORD_ONLY_MODE`.",
     )
 
 

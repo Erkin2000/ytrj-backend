@@ -56,6 +56,12 @@ uv run uvicorn src.main:app --reload
 
 `seed-role-users` создаёт `superadmin`, `fund_operator`, `bank_employee` (первый активный банк), `council_member`, `marketing`, `contractor` со случайными паролями и всеми правами своей роли; существующих не трогает, `--reset` перегенерирует пароли. `APPLICANT` входит только через SSO (`/auth/sso/mock-login` при `SSO_MOCK`).
 
+### Стенд кибербезопасности (ветка `cyber`): только логин и пароль
+
+`PASSWORD_ONLY_MODE=true` в `.env`: все роли (включая заявителя и члена Совета) входят через `POST /auth/login`, а подпись бюллетеня (`POST /council/bulletins/{id}/sign`) и акта (`POST /my/acts/{id}/submit`, `POST /fund/acts/{id}/sign`) подтверждается полем `password` вместо `code` E-IMZO. Фронтенд узнаёт режим по `password_only` в `GET /auth/eimzo/config`. На боевом сервере — `false`.
+
+Миграция `c7b3e9a1f5d2` (`2026_12_10_cyber_test_users.py`) заводит по пользователю на каждую роль; логины и пароли — в `TEST_USERS` этой миграции (`qa_superadmin` / `Test-SuperAdmin-2026` и т.д.). Пароли известны — на боевую базу не применять.
+
 - Scalar docs: http://127.0.0.1:8000/docs
   Документация двуязычная: переключатель «Русский / Oʻzbek» в шапке сайдбара, прямая ссылка на узбекскую версию — `/docs/uz`, схема — `/openapi-uz.json`. Русские строки в коде (summary, description, теги, описания полей) — источник; узбекские переводы в `src/common/swagger/i18n.py` (`UZ`). Добавили ручку — добавьте перевод; непереведённые строки покажет `untranslated(openapi_uz())`.
 - Админ-панель: http://127.0.0.1:8000/admin (логин/пароль суперпользователя)

@@ -26,6 +26,7 @@ CaptionStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=
 UrlStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 TitleStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 CodeStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
+PasswordStr = Annotated[str, StringConstraints(min_length=1, max_length=512)]
 
 DEADLINE_MAX = 255
 DeadlineStr = Annotated[
@@ -252,7 +253,13 @@ class ActAttachmentOrderDTO(BaseModel):
 class ActSignDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    code: CodeStr = Field(description="Одноразовый код моста E-IMZO (живёт 60 секунд).")
+    code: CodeStr | None = Field(
+        default=None, description="Одноразовый код моста E-IMZO (живёт 60 секунд)."
+    )
+    password: PasswordStr | None = Field(
+        default=None,
+        description="Пароль пользователя вместо ключа E-IMZO — только в режиме `PASSWORD_ONLY_MODE`.",
+    )
 
 
 class ActReturnDTO(BaseModel):

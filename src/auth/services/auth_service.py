@@ -105,12 +105,14 @@ class AuthService(BaseService):
         if user is None or not is_valid:
             raise InvalidCredentialsException()
 
-        # Заявители входят только через YIA SSO; пароль — для внутренних ролей.
-        if self._is_applicant(user):
-            raise ApplicantLoginViaSSOException()
-        # Член Совета входит только ключом E-IMZO.
-        if self._is_council_member(user):
-            raise CouncilLoginViaEimzoException()
+        # PASSWORD_ONLY_MODE (стенд кибербезопасности): по паролю входят все роли.
+        if not settings.PASSWORD_ONLY_MODE:
+            # Заявители входят только через YIA SSO; пароль — для внутренних ролей.
+            if self._is_applicant(user):
+                raise ApplicantLoginViaSSOException()
+            # Член Совета входит только ключом E-IMZO.
+            if self._is_council_member(user):
+                raise CouncilLoginViaEimzoException()
 
         if user.status != UserStatus.ACTIVE:
             raise UserBlockedException()
@@ -182,7 +184,9 @@ class AuthService(BaseService):
         user = await self.db.user.get_orm_by_id(user_id)
         if user is None:
             raise UserNotFoundException()
-        if self._is_applicant(user) or user.hashed_password is None:
+        if user.hashed_password is None or (
+            self._is_applicant(user) and not settings.PASSWORD_ONLY_MODE
+        ):
             raise PasswordLoginNotAllowedException()
 
         is_valid = await asyncio.to_thread(

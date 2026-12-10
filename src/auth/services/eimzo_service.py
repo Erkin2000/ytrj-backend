@@ -50,6 +50,7 @@ class EimzoService:
             bridge_origin=settings.EIMZO_BRIDGE_ORIGIN,
             client_id=settings.EIMZO_CLIENT_ID,
             mock=settings.EIMZO_MOCK,
+            password_only=settings.PASSWORD_ONLY_MODE,
         )
 
     async def verify_code(self, code: str) -> EimzoCertificateDTO:

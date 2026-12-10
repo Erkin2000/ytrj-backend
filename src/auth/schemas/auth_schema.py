@@ -125,6 +125,10 @@ class EimzoConfigDTO(BaseModel):
     bridge_origin: str
     client_id: str
     mock: bool
+    password_only: bool = Field(
+        default=False,
+        description="Режим «только логин и пароль»: вход всех ролей по паролю, подпись — полем `password` вместо `code`.",
+    )
 
 
 class EimzoCertificateDTO(BaseModel):

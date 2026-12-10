@@ -16,6 +16,7 @@ from src.account.schemas.user_schema import CurrentUserDTO
 from src.application.enums import CouncilDecision
 from src.application.services.council_service import CouncilService
 from src.auth.services.eimzo_service import EimzoService
+from src.auth.services.signer_service import confirm_signer
 from src.bulletin.enums import (
     SIGNING_STATUSES,
     BulletinDecision,
@@ -45,7 +46,6 @@ from src.common.responses.exceptions import (
     BulletinNotFoundException,
     BulletinNotOpenForSigningException,
     BulletinNotViewedException,
-    EimzoSignerMismatchException,
     UserNotFoundException,
 )
 from src.utils.base_service import BaseService
@@ -206,9 +206,9 @@ class CouncilBulletinService(BaseService):
         member = await self.db.user.get_orm_by_id(user.id)
         if member is None:
             raise UserNotFoundException()
-        certificate = await self.eimzo.verify_code(data.code)
-        if not member.pinfl or certificate.pinfl != member.pinfl:
-            raise EimzoSignerMismatchException()
+        certificate = await confirm_signer(
+            member, code=data.code, password=data.password, eimzo=self.eimzo
+        )
 
         signature.decision = data.decision
         signature.comment = data.comment

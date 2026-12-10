@@ -319,7 +319,7 @@ async def submission_check(act_id: int, db: DBDep, user: CurrentUserDep):
     },
 )
 async def submit_act(act_id: int, data: ActSignDTO, db: DBDep, user: CurrentUserDep):
-    result = await ActService(db).submit(act_id, data.code, user)
+    result = await ActService(db).submit(act_id, data.code, user, data.password)
     return ResponseBuilder.success(data=result, message="Act submitted.")
 
 

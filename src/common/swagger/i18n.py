@@ -885,6 +885,7 @@ ACT_UZ: dict[str, str] = {
     "Чего не хватает для отправки": "Yuborish uchun nima yetishmaydi",
     "Черновики исполнителей не показываются. Руководитель без права act_review.read видит только акты по договорам, где он подписывает (`mine=true`).": "Ijrochilar qoralamalari koʻrsatilmaydi. act_review.read huquqi boʻlmagan rahbar faqat oʻzi imzolaydigan shartnomalar dalolatnomalarini koʻradi (`mine=true`).",
     "Что исправить: увидит исполнитель.": "Nimani tuzatish kerak: ijrochi koʻradi.",
+    "Пароль пользователя вместо ключа E-IMZO — только в режиме `PASSWORD_ONLY_MODE`.": "E-IMZO kaliti oʻrniga foydalanuvchi paroli — faqat `PASSWORD_ONLY_MODE` rejimida.",
     # договор из .docx, онбординг исполнителя, задачи приложения
     'Разобрать готовый договор (.docx): поля исполнителя и договора для проверки': 'Tayyor shartnomani (.docx) tahlil qilish: tekshirish uchun ijrochi va shartnoma maydonlari',
     'Файл, заполненный по шаблону договора ГПД Фонда. Ничего не сохраняет: возвращает найденные поля, `missing` — чего в файле нет, и есть ли уже учётка или карточка в кадрах с этим ПИНФЛ.': 'Jamgʻarmaning FHSH shartnomasi shabloni boʻyicha toʻldirilgan fayl. Hech narsa saqlanmaydi: topilgan maydonlar, `missing` — faylda nima yoʻqligi va shu JShShIR bilan hisob yoki kadrlar kartochkasi allaqachon bormi, qaytariladi.',

@@ -186,7 +186,13 @@ def test_bulletin_signing_flow(api, fund, council):
     assert signers[a_me["full_name"]] is True and signers[b_me["full_name"]] is False
     decisions = {s["full_name"]: s["decision"] for s in check["signers"]}
     assert decisions[a_me["full_name"]] == "AGREE" and decisions[b_me["full_name"]] is None
-    assert (check["agree_count"], check["against_count"], check["not_signed_count"]) == (1, 0, 1)
+    # Получатели — все активные члены Совета с ПИНФЛ, не только двое из теста.
+    not_signed = len(check["signers"]) - 1
+    assert (check["agree_count"], check["against_count"], check["not_signed_count"]) == (
+        1,
+        0,
+        not_signed,
+    )
 
     page = c.get(f"/bulletins/verify/{public_id}")
     assert page.status_code == 200 and "TEST Kengash №1" in page.text
