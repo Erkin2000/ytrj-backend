@@ -22,6 +22,7 @@ from src.common.responses.exceptions import (
     ActNotApproverException,
     ActNotFoundException,
     ActPdfNotFoundException,
+    ActSignatureInvalidException,
     ActStatusException,
     EimzoInvalidCodeException,
     EimzoSignerMismatchException,
@@ -171,22 +172,24 @@ async def cancel_act(act_id: int, data: ActCancelDTO, db: DBDep, user: CurrentUs
 
 @router.post(
     "/{act_id}/sign",
-    summary="Подписать принятый акт ключом E-IMZO (руководитель по договору)",
+    summary="Подписать принятый акт (руководитель по договору)",
     description=(
-        "Подписывает только руководитель, указанный в договоре; ПИНФЛ сертификата должен "
-        "совпасть с его ПИНФЛ. Подпись связана с подписью исполнителя. Итоговый PDF "
-        "формируется один раз и больше не меняется."
+        "Подписывает только руководитель, указанный в договоре, способом из настроек "
+        "(`approver_method`): HAND — `signature` (PNG с холста), EIMZO — `code` моста E-IMZO. "
+        "Подпись связана с подписью исполнителя. Итоговый PDF формируется один раз."
     ),
     dependencies=[sign_dep],
     responses={
         200: success_example({**DETAIL, "status": "SIGNED"}, "Act signed."),
         **COMMON_ERRORS,
-        400: error_examples(ActStatusException, EimzoInvalidCodeException),
+        400: error_examples(
+            ActStatusException, ActSignatureInvalidException, EimzoInvalidCodeException
+        ),
         403: error_examples(ActNotApproverException, EimzoSignerMismatchException),
         409: error_examples(ActContentChangedException),
         **NOT_FOUND,
     },
 )
 async def sign_act(act_id: int, data: ActSignDTO, db: DBDep, user: CurrentUserDep):
-    result = await ActService(db).sign(act_id, data.code, user)
+    result = await ActService(db).sign(act_id, data, user)
     return ResponseBuilder.success(data=result, message="Act signed.")

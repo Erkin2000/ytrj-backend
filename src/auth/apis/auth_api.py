@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
-from src.account.schemas.user_schema import UserProfileUpdateDTO
+from src.account.schemas.user_schema import CurrentUserDTO, UserProfileUpdateDTO
 from src.auth.schemas.auth_schema import (
     ChangePasswordDTO,
     EimzoLoginDTO,
+    ImpersonateDTO,
     LoginDTO,
     RefreshTokenRequestDTO,
     SSOCallbackDTO,
@@ -14,7 +15,13 @@ from src.auth.schemas.auth_schema import (
 )
 from src.auth.services.auth_service import AuthService
 from src.auth.services.eimzo_service import EimzoService
-from src.common.dependencies import CurrentUserDep, DBDep
+from src.auth.services.impersonation_service import ImpersonationService
+from src.common.dependencies import (
+    CurrentUserDep,
+    DBDep,
+    NotImpersonatedDep,
+    require_superuser,
+)
 from src.common.responses.exceptions import (
     EimzoInvalidCodeException,
     EimzoLoginNotAllowedException,
@@ -85,7 +92,7 @@ async def logout(data: RefreshTokenRequestDTO, db: DBDep):
     summary="Завершить все сессии текущего пользователя",
     responses={200: success_example(None, "All sessions closed."), **COMMON_ERRORS},
 )
-async def logout_all(db: DBDep, user: CurrentUserDep):
+async def logout_all(db: DBDep, user: NotImpersonatedDep):
     await AuthService(db).logout_everywhere(user.id)
     return ResponseBuilder.success(message="All sessions closed.")
 
@@ -160,9 +167,81 @@ async def update_me(data: UserProfileUpdateDTO, db: DBDep, user: CurrentUserDep)
     summary="Смена собственного пароля (закрывает прежние сессии)",
     responses={200: TOKENS_EXAMPLE, **COMMON_ERRORS},
 )
-async def change_password(data: ChangePasswordDTO, db: DBDep, user: CurrentUserDep):
+async def change_password(data: ChangePasswordDTO, db: DBDep, user: NotImpersonatedDep):
     tokens = await AuthService(db).change_password(user.id, data)
     return ResponseBuilder.success(data=tokens, message="Password changed.")
+
+
+# ---------- вход под пользователем (Super Admin) ----------
+
+
+@router.post(
+    "/impersonate",
+    summary="Войти под пользователем (только Super Admin)",
+    description=(
+        "Выдаёт пару токенов выбранного сотрудника: Super Admin видит админ-панель его "
+        "глазами и действует с его правами. Нельзя войти под собой, под другим Super Admin, "
+        "под заблокированным или под заявителем. Сессия живёт `IMPERSONATION_MINUTES` минут "
+        "(по умолчанию 60) и записывается в журнал. `GET /auth/me` отдаёт `impersonation`."
+    ),
+    responses={200: LOGIN_EXAMPLE, **COMMON_ERRORS},
+)
+async def impersonate(
+    data: ImpersonateDTO,
+    db: DBDep,
+    request: Request,
+    admin: CurrentUserDTO = Depends(require_superuser),
+):
+    user_agent, ip_address = _client_meta(request)
+    tokens = await ImpersonationService(db).start(admin, data, user_agent, ip_address)
+    return ResponseBuilder.success(data=tokens, message="Signed in as user.")
+
+
+@router.post(
+    "/impersonate/stop",
+    summary="Выйти из-под пользователя (завершить вход Super Admin)",
+    description="Токены этой сессии сразу становятся недействительными.",
+    responses={200: success_example(None, "Impersonation ended."), **COMMON_ERRORS},
+)
+async def stop_impersonation(db: DBDep, user: CurrentUserDep):
+    await ImpersonationService(db).stop(user)
+    return ResponseBuilder.success(message="Impersonation ended.")
+
+
+@router.get(
+    "/impersonations",
+    summary="Журнал входов Super Admin под пользователями",
+    description="Последние 100 записей; `user_id` — только где он вошедший или тот, под кем вошли.",
+    responses={
+        200: success_example(
+            [
+                {
+                    "id": 3,
+                    "admin_id": 1,
+                    "admin_name": "Super Admin",
+                    "target_id": 9,
+                    "target_name": "Rahimova Dilnoza",
+                    "reason": "Vazifalar sahifasini tekshirish",
+                    "ip_address": "127.0.0.1",
+                    "user_agent": "Mozilla/5.0",
+                    "started_at": "2026-12-09T07:00:00Z",
+                    "expires_at": "2026-12-09T08:00:00Z",
+                    "ended_at": None,
+                    "active": True,
+                }
+            ],
+            "Impersonations retrieved.",
+        ),
+        **COMMON_ERRORS,
+    },
+)
+async def impersonations(
+    db: DBDep,
+    admin: CurrentUserDTO = Depends(require_superuser),
+    user_id: int | None = None,
+):
+    data = await ImpersonationService(db).journal(user_id)
+    return ResponseBuilder.success(data=data, message="Impersonations retrieved.")
 
 
 # ---------- YIA Portal SSO ----------

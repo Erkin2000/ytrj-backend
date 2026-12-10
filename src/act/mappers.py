@@ -1,3 +1,5 @@
+import base64
+
 from src.act.models.act_model import ActORM, ContractORM
 from src.act.schemas.act_schema import (
     ActActionsDTO,
@@ -12,6 +14,18 @@ from src.act.schemas.act_schema import (
     PersonDTO,
 )
 from src.config import settings
+
+
+def signature_data_url(path: str | None) -> str | None:
+    """PNG подписи от руки как data URL: картинка маленькая, отдельный запрос не нужен."""
+    if not path:
+        return None
+    from src.act.storage import ActFileStorage
+
+    file = ActFileStorage().absolute_path(path)
+    if not file.exists():
+        return None
+    return "data:image/png;base64," + base64.b64encode(file.read_bytes()).decode("ascii")
 
 
 def verify_url(act: ActORM) -> str:
@@ -122,6 +136,7 @@ def map_act_detail(act: ActORM, actions: ActActionsDTO) -> ActDetailDTO:
                 cert_full_name=s.cert_full_name,
                 cert_serial_number=s.cert_serial_number,
                 cert_valid_to=s.cert_valid_to,
+                image=signature_data_url(s.signature_path),
                 document_hash=s.document_hash,
             )
             for s in act.signatures

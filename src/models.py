@@ -10,6 +10,7 @@ from src.act.models.act_model import (
     ActItemORM,
     ActORM,
     ActSignatureORM,
+    ActSigningSettingsORM,
     ContractORM,
 )
 from src.application.models.answer_model import ApplicationFieldFileORM, ApplicationFieldValueORM
@@ -23,6 +24,7 @@ from src.application.models.photo_model import ApplicationPhotoORM
 from src.application.models.resource_allocation_model import ResourceAllocationORM
 from src.application.models.scoring_model import ScoringAttemptORM
 from src.application.models.status_history_model import StatusHistoryORM
+from src.auth.models.impersonation_model import ImpersonationSessionORM
 from src.auth.models.refresh_token_model import RefreshTokenORM
 from src.bulletin.models.bulletin_model import BulletinORM, BulletinSignatureORM
 from src.faq.models.faq_model import FaqORM, FaqTranslationORM
@@ -62,11 +64,42 @@ from src.website.models.website_model import (
     TestimonialORM,
     TestimonialTranslationORM,
 )
+from src.treasury.models.treasury_model import (
+    TreasuryAccountORM,
+    TreasuryStatementORM,
+    TreasuryTransactionORM,
+)
+from src.task.models.task_model import (
+    DailyReportItemORM,
+    DailyReportORM,
+    NotificationORM,
+    TaskAttachmentORM,
+    TaskChecklistItemORM,
+    TaskCommentORM,
+    TaskEventORM,
+    TaskORM,
+    TaskProjectORM,
+    TaskSettingsORM,
+)
 from src.vacancy.models.vacancy_model import VacancyORM, VacancyTranslationORM
 from src.yangi_avlod.models.join_request_model import YangiAvlodRequestORM
 from src.yia.models import YiaApiKeyORM, YiaApplicationTombstoneORM, YiaPushQueueORM
 
 __all__ = [
+    "ImpersonationSessionORM",
+    "DailyReportItemORM",
+    "DailyReportORM",
+    "NotificationORM",
+    "TaskAttachmentORM",
+    "TaskChecklistItemORM",
+    "TaskCommentORM",
+    "TaskEventORM",
+    "TaskORM",
+    "TaskProjectORM",
+    "TaskSettingsORM",
+    "TreasuryAccountORM",
+    "TreasuryStatementORM",
+    "TreasuryTransactionORM",
     "HrAuditLogORM",
     "HrDepartmentORM",
     "HrEmployeeFileORM",
@@ -78,6 +111,7 @@ __all__ = [
     "ActItemORM",
     "ActORM",
     "ActSignatureORM",
+    "ActSigningSettingsORM",
     "ContractORM",
     "UserORM",
     "UserPermissionORM",

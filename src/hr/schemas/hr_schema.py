@@ -333,3 +333,9 @@ class ImportResultDTO(BaseModel):
     skipped: list[dict] = Field(description="[{row, errors}] — строки, которые не загружены.")
     created_departments: list[str]
     created_positions: list[str]
+
+
+class EmployeeRoleAssignDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role_id: int | None = Field(description="Роль на платформе; `null` — отозвать роль.")

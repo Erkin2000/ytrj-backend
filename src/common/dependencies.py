@@ -5,8 +5,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from src.account.schemas.user_schema import CurrentUserDTO
+from src.auth.services.impersonation_service import ImpersonationService
 from src.auth.services.token_service import TokenService
 from src.common.responses.exceptions import (
+    ImpersonationEndedException,
+    ImpersonationForbiddenException,
     NotAuthenticatedException,
     PermissionDeniedException,
     UserBlockedException,
@@ -54,6 +57,17 @@ async def get_current_user(
     if not user.is_active:
         raise UserBlockedException()
 
+    if payload.get("imp") is not None:
+        # Вход Super Admin под пользователем: сессия должна быть жива, а вошедший —
+        # всё ещё активным Super Admin. Иначе токен недействителен сразу, не дожидаясь срока.
+        session = await ImpersonationService(db).active_session(int(payload["imp"]), user.id)
+        if session is None:
+            raise ImpersonationEndedException()
+        user.impersonation_id = session.id
+        user.impersonator_id = session.admin_id
+        user.impersonator_name = session.admin_name
+        user.impersonation_expires_at = session.expires_at
+
     return user
 
 
@@ -72,6 +86,17 @@ def require_permission(module: Module, action: Action):
         return user
 
     return check_permission
+
+
+async def forbid_impersonation(user: CurrentUserDep) -> CurrentUserDTO:
+    """Действия только «от себя»: при входе Super Admin под пользователем запрещены
+    (смена пароля, закрытие всех сессий, новый вход под другим)."""
+    if user.is_impersonated:
+        raise ImpersonationForbiddenException()
+    return user
+
+
+NotImpersonatedDep = Annotated[CurrentUserDTO, Depends(forbid_impersonation)]
 
 
 async def require_superuser(user: CurrentUserDep) -> CurrentUserDTO:

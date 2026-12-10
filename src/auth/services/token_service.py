@@ -21,7 +21,13 @@ class TokenService:
     def refresh_expire(self) -> timedelta:
         return timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
 
-    def _create_token(self, user_id: int, token_type: str, expires_delta: timedelta) -> str:
+    def _create_token(
+        self,
+        user_id: int,
+        token_type: str,
+        expires_delta: timedelta,
+        impersonation_id: int | None = None,
+    ) -> str:
         payload = {
             "sub": str(user_id),
             "type": token_type,
@@ -30,6 +36,9 @@ class TokenService:
             # Уникальный id: без него токены, выпущенные в одну секунду, совпадают.
             "jti": uuid.uuid4().hex,
         }
+        if impersonation_id is not None:
+            # Вход Super Admin под этим пользователем: id сессии из impersonation_sessions.
+            payload["imp"] = impersonation_id
         return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
     def _decode_token(self, token: str, token_type: str) -> dict:
@@ -44,11 +53,11 @@ class TokenService:
             raise InvalidTokenException()
         return payload
 
-    def create_access_token(self, user_id: int) -> str:
-        return self._create_token(user_id, "access", self.access_expire)
+    def create_access_token(self, user_id: int, impersonation_id: int | None = None) -> str:
+        return self._create_token(user_id, "access", self.access_expire, impersonation_id)
 
-    def create_refresh_token(self, user_id: int) -> str:
-        return self._create_token(user_id, "refresh", self.refresh_expire)
+    def create_refresh_token(self, user_id: int, impersonation_id: int | None = None) -> str:
+        return self._create_token(user_id, "refresh", self.refresh_expire, impersonation_id)
 
     def decode_access_token(self, token: str) -> dict:
         try:

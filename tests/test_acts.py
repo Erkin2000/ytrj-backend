@@ -1,6 +1,7 @@
 """Договоры исполнителей и акты выполненных работ (dalolatnoma): черновик исполнителя,
-подпись E-IMZO и отправка, проверка Фондом, возврат, подпись руководителя, PDF и QR."""
+подпись от руки и отправка, проверка Фондом, возврат, подпись руководителя, PDF и QR."""
 
+import base64
 import hashlib
 import io
 from datetime import date
@@ -18,8 +19,30 @@ MY = "/api/v1/my/acts"
 FUND = "/api/v1/fund/acts"
 
 
-def code(me: dict) -> str:
-    return f"mock-{me['pinfl']}"
+def _drawing() -> str:
+    """Подпись с холста: штрих на прозрачном фоне."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGBA", (300, 100), (0, 0, 0, 0))
+    ImageDraw.Draw(image).line([(20, 70), (120, 20), (200, 80), (280, 30)], fill="black", width=4)
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+DRAWING = _drawing()
+
+
+def sign_body() -> dict:
+    return {"signature": DRAWING}
+
+
+def blank_body() -> dict:
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGBA", (300, 100), (0, 0, 0, 0)).save(out, format="PNG")
+    return {"signature": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()}
 
 
 def png(name="screen.png"):
@@ -116,7 +139,7 @@ class Team:
         r = self.c.post(
             f"{MY}/{act_id}/submit",
             headers=self.contractor,
-            json={"code": code(self.contractor_me)},
+            json=sign_body(),
         )
         assert r.status_code == 200, r.text
         return data(r)
@@ -251,9 +274,7 @@ def test_act_signing_flow(team):
 
     check = data(c.get(f"{MY}/{aid}/submission-check", headers=team.contractor))
     assert check == {"ready": False, "missing": ["items"]}
-    r = c.post(
-        f"{MY}/{aid}/submit", headers=team.contractor, json={"code": code(team.contractor_me)}
-    )
+    r = c.post(f"{MY}/{aid}/submit", headers=team.contractor, json=sign_body())
     assert r.status_code == 400 and r.json()["code"] == "act_not_ready", r.text
 
     act = team.ready_draft(contract["id"], period=("2026-12-01", "2026-12-20"))
@@ -261,10 +282,10 @@ def test_act_signing_flow(team):
     assert act["items_count"] == 2 and act["attachments_count"] == 1
     assert act["attachments"][0]["sha256"] == hashlib.sha256(png_bytes()).hexdigest()
 
-    # Фонд черновик не видит; чужой ключ не подходит.
+    # Фонд черновик не видит; пустой холст — не подпись.
     assert c.get(f"{FUND}/{aid}", headers=team.reviewer).status_code == 404
-    r = c.post(f"{MY}/{aid}/submit", headers=team.contractor, json={"code": code(team.approver_me)})
-    assert r.status_code == 403 and r.json()["code"] == "eimzo_signer_mismatch", r.text
+    r = c.post(f"{MY}/{aid}/submit", headers=team.contractor, json=blank_body())
+    assert r.status_code == 400 and r.json()["code"] == "act_signature_invalid", r.text
 
     draft_pdf = c.get(f"{MY}/{aid}/pdf", headers=team.contractor)
     assert draft_pdf.status_code == 200 and draft_pdf.content.startswith(b"%PDF")
@@ -272,6 +293,7 @@ def test_act_signing_flow(team):
     act = team.submit(aid)
     assert act["status"] == "SUBMITTED" and len(act["content_hash"]) == 64
     assert [s["role"] for s in act["signatures"]] == ["CONTRACTOR"]
+    assert act["signatures"][0]["image"].startswith("data:image/png;base64,")
     assert act["actions"]["withdraw"] and not act["actions"]["edit"]
     r = c.put(f"{MY}/{aid}/items", headers=team.contractor, json={"items": []})
     assert r.status_code == 400 and r.json()["code"] == "act_not_editable"
@@ -286,11 +308,11 @@ def test_act_signing_flow(team):
     )
 
     # Подписать можно только принятый акт и только руководителю по договору.
-    r = c.post(f"{FUND}/{aid}/sign", headers=team.approver, json={"code": code(team.approver_me)})
+    r = c.post(f"{FUND}/{aid}/sign", headers=team.approver, json=sign_body())
     assert r.status_code == 400 and r.json()["code"] == "act_status", r.text
     r = c.post(f"{FUND}/{aid}/accept", headers=team.reviewer)
     assert r.status_code == 200 and data(r)["status"] == "ACCEPTED", r.text
-    r = c.post(f"{FUND}/{aid}/sign", headers=team.reviewer, json={"code": code(team.reviewer_me)})
+    r = c.post(f"{FUND}/{aid}/sign", headers=team.reviewer, json=sign_body())
     assert r.status_code == 403 and r.json()["code"] == "act_not_approver", r.text
 
     counters = data(c.get(f"{FUND}/counters", headers=team.approver))
@@ -298,7 +320,7 @@ def test_act_signing_flow(team):
     mine = data(c.get(f"{FUND}?mine=true&tab=to_sign&per_page=100", headers=team.approver))["items"]
     assert aid in {a["id"] for a in mine}
 
-    r = c.post(f"{FUND}/{aid}/sign", headers=team.approver, json={"code": code(team.approver_me)})
+    r = c.post(f"{FUND}/{aid}/sign", headers=team.approver, json=sign_body())
     assert r.status_code == 200, r.text
     signed = data(r)
     assert signed["status"] == "SIGNED" and signed["signed_at"]
@@ -567,3 +589,54 @@ def test_onboard_contractor_and_contract_docx(api, team):
             )
 
         db_run(run)
+
+
+SETTINGS = "/api/v1/act-signing-settings"
+
+
+def test_signing_settings_superadmin_only_and_eimzo_switch(api, team):
+    c = team.c
+    defaults = data(c.get(SETTINGS, headers=team.contractor))
+    assert defaults["contractor_method"] == "HAND" and defaults["approver_method"] == "HAND"
+    assert defaults["pad"]["ink_colors"] == ["#1d4ed8"] and defaults["pad"]["show_animation"]
+
+    body = {**defaults, "approver_method": "EIMZO"}
+    body.pop("updated_at"), body.pop("updated_by")
+    r = c.put(SETTINGS, headers=team.reviewer, json=body)
+    assert r.status_code == 403, r.text
+    bad = {**body, "pad": {**body["pad"], "ink_colors": ["blue"]}}
+    assert c.put(SETTINGS, headers=api.superadmin, json=bad).status_code == 422
+
+    try:
+        body["min_ink_pixels"] = 4000
+        body["pdf"] = {"width_mm": 60, "height_mm": 20, "show_time": False}
+        saved = data(c.put(SETTINGS, headers=api.superadmin, json=body))
+        assert saved["approver_method"] == "EIMZO" and saved["updated_by"]
+
+        contract = team.contract()
+        act = team.ready_draft(contract["id"], period=("2026-12-01", "2026-12-20"))
+        # Порог закрашенных пикселей поднят: тонкий штрих — не подпись.
+        r = c.post(f"{MY}/{act['id']}/submit", headers=team.contractor, json=sign_body())
+        assert r.status_code == 400 and r.json()["code"] == "act_signature_invalid", r.text
+        body["min_ink_pixels"] = 40
+        c.put(SETTINGS, headers=api.superadmin, json=body)
+        team.submit(act["id"])
+        assert c.post(f"{FUND}/{act['id']}/accept", headers=team.reviewer).status_code == 200
+
+        # Руководитель теперь подписывает ключом E-IMZO: рисунок не принимается.
+        r = c.post(f"{FUND}/{act['id']}/sign", headers=team.approver, json=sign_body())
+        assert r.status_code == 400 and r.json()["code"] == "eimzo_invalid_code", r.text
+        r = c.post(
+            f"{FUND}/{act['id']}/sign",
+            headers=team.approver,
+            json={"code": f"mock-{team.approver_me['pinfl']}"},
+        )
+        assert r.status_code == 200, r.text
+        signed = data(r)
+        approver = next(s for s in signed["signatures"] if s["role"] == "APPROVER")
+        contractor = next(s for s in signed["signatures"] if s["role"] == "CONTRACTOR")
+        assert approver["cert_serial_number"] and approver["image"] is None
+        assert contractor["image"]
+    finally:
+        reset = data(c.delete(SETTINGS, headers=api.superadmin))
+        assert reset["approver_method"] == "HAND" and reset["min_ink_pixels"] == 40
