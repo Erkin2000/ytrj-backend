@@ -1,0 +1,50 @@
+
+name: ytrj-security
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ytrj_db_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME:-ytrj_security}
+    volumes:
+      - security_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ytrj-api-security:latest
+    container_name: ytrj_api_test
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - security.env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      RUN_MIGRATIONS: "true"
+      CREATE_SUPERUSER: "true"
+      DEBUG_ERRORS: "false"
+      MEDIA_PATH: /app/media
+      # SSO_MOCK и остальные настройки — из security.env (там SSO_MOCK=false:
+      # mock-вход пускает под любым ПИНФЛ без пароля).
+      SSO_REDIRECT_URI: http://localhost:8890/api/v1/redirect/from-backend
+    ports:
+      - "127.0.0.1:8890:8000"
+    volumes:
+      - security_media_data:/app/media
+
+volumes:
+  security_pg_data:
+  security_media_data:

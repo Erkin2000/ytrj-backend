@@ -1,4 +1,9 @@
-# Jamg'arma Platform API — локальный/стендовый запуск.
+# Jamg'arma Platform API — локальный запуск (ветка cyber).
+#
+# ВНИМАНИЕ: стенд кибербезопасности на сервере запускается ТОЛЬКО так:
+#   sudo docker compose -f compose.security.yml --env-file security.env up -d --build
+# Имена проекта и контейнеров ниже отличаются от боевых (ytrj / ytrj_api / ytrj_db),
+# чтобы ошибочный `docker compose up` без -f не заменил прод на том же сервере.
 #
 #   docker compose up -d --build
 #   API:    http://localhost:8888/docs
@@ -7,19 +12,19 @@
 # Переменные подставляются из файла .env в корне проекта (если он есть),
 # значения после ":-" — дефолты.
 
-name: ytrj
+name: ytrj-cyber-dev
 
 services:
   db:
     image: postgres:17-alpine
-    container_name: ytrj_db
+    container_name: ytrj_cyber_dev_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS:-postgres}
       POSTGRES_DB: ${DB_NAME:-ytrj_db}
     ports:
-      - "${DB_PORT_HOST:-5555}:5432"
+      - "127.0.0.1:${DB_PORT_HOST:-5555}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,8 +37,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ytrj-api:latest
-    container_name: ytrj_api
+    image: ytrj-api-cyber-dev:latest
+    container_name: ytrj_cyber_dev_api
     restart: unless-stopped
     depends_on:
       db:

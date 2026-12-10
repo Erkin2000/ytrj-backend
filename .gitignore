@@ -15,3 +15,6 @@ media/
 
 # Google service-account key (Sheets monitoring)
 secrets/
+
+# секреты стенда кибербезопасности
+security.env
