@@ -90,3 +90,10 @@ UZ_MONTHS = (
     "noyabr",
     "dekabr",
 )
+
+
+class SigningMethod(StrEnum):
+    """Как ставится подпись под актом: HAND — от руки на холсте, EIMZO — ключом E-IMZO."""
+
+    HAND = "HAND"
+    EIMZO = "EIMZO"

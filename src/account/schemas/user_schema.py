@@ -67,6 +67,13 @@ class Direction(StrEnum):
     COUNCIL = "COUNCIL"
 
 
+class ImpersonationInfoDTO(BaseModel):
+    id: int
+    admin_id: int | None = None
+    admin_name: str
+    expires_at: datetime
+
+
 class UserProfileDTO(BaseModel):
     id: int
     username: str
@@ -105,6 +112,10 @@ class UserProfileDTO(BaseModel):
         description="Поля профиля, которые нужно дополнить перед подачей заявки.",
     )
     last_login_at: datetime | None = None
+    impersonation: ImpersonationInfoDTO | None = Field(
+        default=None,
+        description="Не `null`, когда это вход Super Admin под пользователем: кто вошёл и до когда.",
+    )
 
 
 class UserProfileUpdateDTO(BaseModel):
@@ -151,6 +162,15 @@ class CurrentUserDTO(BaseModel):
     role: RoleShortDTO | None = None
     bank_id: int | None = None
     is_direction_admin: bool = False
+    # Заполнено, когда под пользователем вошёл Super Admin (claim `imp` токена).
+    impersonation_id: int | None = None
+    impersonator_id: int | None = None
+    impersonator_name: str | None = None
+    impersonation_expires_at: datetime | None = None
+
+    @property
+    def is_impersonated(self) -> bool:
+        return self.impersonation_id is not None
 
     @property
     def is_active(self) -> bool:

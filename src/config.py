@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    # Вход Super Admin под пользователем: сколько минут живёт сессия.
+    IMPERSONATION_MINUTES: int = 60
 
     # Секрет cookie-сессии админ-панели (SQLAdmin)
     ADMIN_SESSION_SECRET: str
@@ -171,6 +173,9 @@ class Settings(BaseSettings):
     # Фоновая публикация отложенных (PENDING) бюллетеней в дату отправки.
     BULLETIN_SCHEDULER_ENABLED: bool = True
     BULLETIN_SCHEDULER_INTERVAL_SECONDS: int = 30
+    # Напоминания по задачам и ежедневным отчётам (в тестах выключается).
+    TASKS_SCHEDULER_ENABLED: bool = True
+    TASKS_SCHEDULER_INTERVAL_SECONDS: int = 600
 
     # ---------- Telegram-бот: новости из канала ----------
     # Бот — администратор канала; каждый новый пост канала сохраняется в news и сразу

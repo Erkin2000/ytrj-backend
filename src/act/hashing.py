@@ -4,7 +4,8 @@
 вводная часть, строки таблицы и SHA-256 каждого файла приложения. Его фиксирует подпись
 исполнителя, и с ним сверяется акт при принятии, подписи руководителя и проверке по QR.
 
-`signature_hash` — SHA-256 подписи: хэш содержимого, роль, ПИНФЛ подписанта и время;
+`signature_hash` — SHA-256 подписи: хэш содержимого, роль, подписант, время и SHA-256
+рисунка подписи от руки;
 у руководителя — ещё хэш подписи исполнителя (цепочка: руководитель утверждает именно
 то, что подписал исполнитель).
 """
@@ -55,16 +56,18 @@ def content_hash(act: ActORM) -> str:
 def signature_hash(
     content: str,
     role: str,
-    pinfl: str,
+    signer: str,
     signed_at: datetime,
     previous: str | None = None,
+    image_sha256: str | None = None,
 ) -> str:
     return _sha256(
         {
             "content_hash": content,
             "role": role,
-            "signer_pinfl": pinfl,
+            "signer": signer,
             "signed_at": signed_at.isoformat(),
             "previous_signature": previous,
+            "signature_image": image_sha256,
         }
     )

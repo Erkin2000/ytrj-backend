@@ -22,6 +22,10 @@ class RefreshTokenORM(Base):
     # Данные сессии для раздела «последний вход / сессии» в кабинете Super Admin.
     user_agent: Mapped[str | None] = mapped_column(String(512))
     ip_address: Mapped[str | None] = mapped_column(String(64))
+    # Токен входа Super Admin под этим пользователем (иначе — пусто).
+    impersonation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("impersonation_sessions.id", ondelete="CASCADE"), index=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -49,6 +49,8 @@ class Module(StrEnum):
     YANGI_AVLOD = "yangi_avlod"
     VACANCIES = "vacancies"
     TREASURY = "treasury"
+    TASKS = "tasks"
+    TASK_SETTINGS = "task_settings"
 
 
 class Action(StrEnum):
@@ -97,6 +99,8 @@ MODULE_NAMES: dict[Module, str] = {
     Module.YANGI_AVLOD: "Заявки «Yangi avlod tadbirkorlari»",
     Module.VACANCIES: "Вакансии на сайте",
     Module.TREASURY: "Бухгалтерия: казначейские счета",
+    Module.TASKS: "Задачи, ежедневные отчёты и KPI",
+    Module.TASK_SETTINGS: "Задачи: настройки модуля",
 }
 
 ACTION_NAMES: dict[Action, str] = {
@@ -262,6 +266,24 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "treasury.create": ("Загрузка выписок казначейства", "Загрузка выгрузок .xlsx / .xlsm по счетам"),
     "treasury.update": ("Изменение казначейских счетов", "Название счёта на дашборде"),
     "treasury.delete": ("Удаление выписок казначейства", "Удаление выписки вместе с операциями"),
+    "task_settings.update": (
+        "Настройки задач",
+        "Рабочий календарь, напоминания, правила задач и отчётов, веса KPI, уведомления",
+    ),
+    "tasks.create": ("Постановка задач", "Назначать задачи другим сотрудникам"),
+    "tasks.read": (
+        "Просмотр всех задач и отчётов",
+        "Задачи и ежедневные отчёты всех сотрудников, доска команды и KPI",
+    ),
+    "tasks.update": (
+        "Изменение любых задач",
+        "Срок, исполнитель, проверяющий любой задачи; комментарии к отчётам",
+    ),
+    "tasks.delete": ("Удаление задач", "Удаление любой задачи"),
+    "tasks.approve": (
+        "Оценка задач и отчётов",
+        "Оценка 0–100% любой задачи на проверке и оценка ежедневных отчётов",
+    ),
 }
 
 

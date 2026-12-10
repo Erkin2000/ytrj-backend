@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from scalar_fastapi import OpenAPISource, get_scalar_api_reference
 
 from src.account.apis import user_api
-from src.act.apis import contract_api, fund_act_api, my_act_api
+from src.act.apis import contract_api, fund_act_api, my_act_api, signing_settings_api
 from src.act.apis import verify_api as act_verify_api
 from src.admin.admin import setup_admin
 from src.application.apis import (
@@ -37,9 +37,11 @@ from src.news.telegram.poller import telegram_poller
 from src.product.apis import fund_category_api, fund_product_api, product_api
 from src.rbac.apis import permission_api, role_api
 from src.registry.apis import public_analytics_api, registry_api
-from src.website.apis import website_api
+from src.task.apis import task_api
+from src.task.scheduler import tasks_scheduler
 from src.treasury.apis import treasury_api
 from src.vacancy.apis import vacancy_api
+from src.website.apis import website_api
 from src.yangi_avlod.apis import yangi_avlod_api
 from src.yia.apis import yia_api
 from src.yia.push import yia_push_worker
@@ -142,6 +144,18 @@ TAGS_METADATA = [
             "(права treasury.*)."
         ),
     },
+    {
+        "name": "Задачи",
+        "description": (
+            "Задачи сотрудников: постановка, доска, проверка с оценкой 0–100%, проекты и KPI. "
+            "Свои задачи — без особых прав, чужие — права tasks.*."
+        ),
+    },
+    {
+        "name": "Задачи: ежедневные отчёты",
+        "description": "Ежедневный отчёт о работе: свой отчёт, отчёты команды и кто не написал.",
+    },
+    {"name": "Уведомления", "description": "Уведомления в админке (колокольчик)."},
     {"name": "Новости: сайт", "description": "Опубликованные новости для сайта."},
     {
         "name": "Новости: управление (маркетинг)",
@@ -206,7 +220,7 @@ TAGS_METADATA = [
 async def lifespan(_: FastAPI):
     # Фоновая отправка отложенных бюллетеней в дату отправки, опрос Telegram-канала
     # и очередь push заявок в YIA Portal.
-    async with bulletin_scheduler(), telegram_poller(), yia_push_worker():
+    async with bulletin_scheduler(), telegram_poller(), yia_push_worker(), tasks_scheduler():
         yield
 
 
@@ -326,6 +340,7 @@ app.include_router(contract_api.router, prefix=API_PREFIX)
 app.include_router(contract_api.my_router, prefix=API_PREFIX)
 app.include_router(my_act_api.router, prefix=API_PREFIX)
 app.include_router(fund_act_api.router, prefix=API_PREFIX)
+app.include_router(signing_settings_api.router, prefix=API_PREFIX)
 app.include_router(act_verify_api.api_router, prefix=API_PREFIX)
 app.include_router(hr_api.router, prefix=API_PREFIX)
 app.include_router(monitoring_api.router, prefix=API_PREFIX)
@@ -334,6 +349,9 @@ app.include_router(yangi_avlod_api.router, prefix=API_PREFIX)
 app.include_router(vacancy_api.public_router, prefix=API_PREFIX)
 app.include_router(vacancy_api.router, prefix=API_PREFIX)
 app.include_router(treasury_api.router, prefix=API_PREFIX)
+app.include_router(task_api.router, prefix=API_PREFIX)
+app.include_router(task_api.reports_router, prefix=API_PREFIX)
+app.include_router(task_api.notifications_router, prefix=API_PREFIX)
 # YIA Portal: list заявок и их файлы по ключу портала (не в /docs, см. YIA_ARIZALAR_API.md).
 yia_api.register(app)
 

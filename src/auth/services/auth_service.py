@@ -6,6 +6,7 @@ from src.account.mappers import UserDataMapper
 from src.account.models.user_model import UserORM, UserStatus
 from src.account.schemas.user_schema import (
     CurrentUserDTO,
+    ImpersonationInfoDTO,
     UserAddDTO,
     UserProfileDTO,
     UserProfileUpdateDTO,
@@ -24,6 +25,7 @@ from src.auth.schemas.auth_schema import (
     TokenPairDTO,
 )
 from src.auth.services.eimzo_service import EimzoService
+from src.auth.services.impersonation_service import ImpersonationService
 from src.auth.services.password_service import hash_password, verify_password
 from src.auth.services.sso_service import YiaSSOService
 from src.auth.services.token_service import TokenService
@@ -32,6 +34,7 @@ from src.common.responses.exceptions import (
     CouncilLoginViaEimzoException,
     EimzoLoginNotAllowedException,
     ExpiredRefreshTokenException,
+    ImpersonationEndedException,
     InvalidCredentialsException,
     InvalidCurrentPasswordException,
     PasswordLoginNotAllowedException,
@@ -163,7 +166,21 @@ class AuthService(BaseService):
         if user.status != UserStatus.ACTIVE:
             raise UserBlockedException()
 
+        impersonation_id = token_db.impersonation_id or payload.get("imp")
         await self.db.refresh_token.delete(id=token_db.id)
+        if impersonation_id is not None:
+            # Вход Super Admin под пользователем: новая пара — только пока сессия жива.
+            service = ImpersonationService(self.db)
+            session = await service.active_session(int(impersonation_id), user_id)
+            if session is None:
+                await self.db.commit()
+                raise ImpersonationEndedException()
+            tokens = await service.issue_tokens(session, user_agent, ip_address)
+            return TokenPairDTO(
+                access_token=tokens.access_token,
+                refresh_token=tokens.refresh_token,
+                expires_in=tokens.expires_in,
+            )
         return await self._issue_tokens(user_id, user_agent, ip_address)
 
     async def logout(self, refresh_token: str) -> None:
@@ -215,7 +232,15 @@ class AuthService(BaseService):
         else:
             permissions = sorted(current.permissions)
 
-        return UserDataMapper.map_to_profile(user, permissions)
+        profile = UserDataMapper.map_to_profile(user, permissions)
+        if current.impersonation_id is not None and current.impersonation_expires_at:
+            profile.impersonation = ImpersonationInfoDTO(
+                id=current.impersonation_id,
+                admin_id=current.impersonator_id,
+                admin_name=current.impersonator_name or "",
+                expires_at=current.impersonation_expires_at,
+            )
+        return profile
 
     async def update_profile(
         self, current: CurrentUserDTO, data: UserProfileUpdateDTO

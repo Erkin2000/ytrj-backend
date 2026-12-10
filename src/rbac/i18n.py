@@ -577,6 +577,54 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
         "uz": ("Gʻazna koʻchirmalarini oʻchirish", "Koʻchirmani operatsiyalari bilan oʻchirish"),
         "en": ("Delete treasury statements", "Delete a statement with its transactions"),
     },
+    "task_settings.update": {
+        "uz": (
+            "Vazifalar sozlamalari",
+            "Ish kalendari, eslatmalar, vazifa va hisobot qoidalari, KPI ulushlari, bildirishnomalar",
+        ),
+        "en": (
+            "Task settings",
+            "Work calendar, reminders, task and report rules, KPI weights, notifications",
+        ),
+    },
+    "tasks.create": {
+        "uz": ("Vazifa berish", "Boshqa xodimlarga vazifa biriktirish"),
+        "en": ("Assign tasks", "Assign tasks to other people"),
+    },
+    "tasks.read": {
+        "uz": (
+            "Barcha vazifa va hisobotlarni koʻrish",
+            "Barcha xodimlarning vazifalari, kunlik hisobotlari, jamoa doskasi va KPI",
+        ),
+        "en": (
+            "View all tasks and reports",
+            "Everyone's tasks and daily reports, the team board and KPI",
+        ),
+    },
+    "tasks.update": {
+        "uz": (
+            "Istalgan vazifani oʻzgartirish",
+            "Istalgan vazifaning muddati, ijrochisi, tekshiruvchisi; hisobotlarga izoh",
+        ),
+        "en": (
+            "Edit any task",
+            "Deadline, assignee and reviewer of any task; comments on reports",
+        ),
+    },
+    "tasks.delete": {
+        "uz": ("Vazifalarni oʻchirish", "Istalgan vazifani oʻchirish"),
+        "en": ("Delete tasks", "Delete any task"),
+    },
+    "tasks.approve": {
+        "uz": (
+            "Vazifa va hisobotlarni baholash",
+            "Tekshiruvdagi istalgan vazifaga 0–100% baho va kunlik hisobotlarni baholash",
+        ),
+        "en": (
+            "Grade tasks and reports",
+            "Grade any task in review 0–100% and rate daily reports",
+        ),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {
@@ -632,6 +680,8 @@ MODULE_I18N: dict[str, dict[str, str]] = {
     },
     Module.VACANCIES: {"uz": "Saytdagi boʻsh ish oʻrinlari", "en": "Website vacancies"},
     Module.TREASURY: {"uz": "Buxgalteriya: gʻazna hisoblari", "en": "Accounting: treasury accounts"},
+    Module.TASKS: {"uz": "Vazifalar, kunlik hisobotlar va KPI", "en": "Tasks, daily reports and KPI"},
+    Module.TASK_SETTINGS: {"uz": "Vazifalar: modul sozlamalari", "en": "Tasks: module settings"},
 }
 
 ACTION_I18N: dict[str, dict[str, str]] = {
