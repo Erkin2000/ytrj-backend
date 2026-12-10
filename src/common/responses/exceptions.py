@@ -128,6 +128,10 @@ class ExpiredRefreshTokenException(UnauthorizedException):
     message = "Refresh token expired"
 
 
+class ImpersonationEndedException(UnauthorizedException):
+    message = "The sign-in as this user has ended"
+
+
 class SSOException(UnauthorizedException):
     code = "sso_failed"
     message = "YIA Portal authentication failed. Please try again."
@@ -820,6 +824,11 @@ class ActContentChangedException(ConflictException):
     message = "The report content no longer matches what the contractor signed"
 
 
+class ActSignatureInvalidException(BadRequestException):
+    field = "signature"
+    message = "Draw your signature in the box before signing"
+
+
 # ---------- кадры (HR) ----------
 
 
@@ -863,6 +872,11 @@ class HrEmployeeUserTakenException(ConflictException):
 class HrEmployeeUserNotFoundException(NotFoundException):
     message = "User account not found"
     field = "user_id"
+
+
+class HrEmployeePinflRequiredException(BadRequestException):
+    message = "Set the employee's PINFL first: their platform login is created by it"
+    field = "pinfl"
 
 
 class HrContractNotFoundException(NotFoundException):
@@ -916,3 +930,145 @@ class HrImportNoTableException(BadRequestException):
 class HrImportTooManyRowsException(BadRequestException):
     message = "Too many rows: at most 2000 employees per file"
     field = "file"
+
+
+class TreasuryStatementNotFoundException(NotFoundException):
+    message = "Treasury statement not found"
+
+
+class TreasuryAccountNotFoundException(NotFoundException):
+    message = "Treasury account not found"
+
+
+class TreasuryUploadException(BadRequestException):
+    message = "Invalid treasury statement upload"
+    field = "files"
+
+
+class TaskNotFoundException(NotFoundException):
+    message = "Task not found"
+
+
+class TaskAccessDeniedException(ForbiddenException):
+    message = "You cannot do this with this task"
+
+
+class TaskTransitionException(BadRequestException):
+    message = "This action is not possible in the task's current status"
+    field = "status"
+
+
+class TaskAssigneeException(BadRequestException):
+    message = "The assignee or reviewer must be an active staff user"
+    field = "assignee_id"
+
+
+class TaskSelfReviewException(BadRequestException):
+    message = "The assignee cannot review their own task"
+    field = "reviewer_id"
+
+
+class TaskProjectNotFoundException(NotFoundException):
+    message = "Project not found"
+
+
+class TaskChecklistItemNotFoundException(NotFoundException):
+    message = "Checklist item not found"
+
+
+class TaskAttachmentNotFoundException(NotFoundException):
+    message = "Attachment not found"
+
+
+class TaskDatesException(BadRequestException):
+    message = "The deadline cannot be earlier than the start date"
+    field = "due_date"
+
+
+class DailyReportDateException(BadRequestException):
+    message = "A report can be written for today or the allowed past days, on workdays only"
+    field = "report_date"
+
+
+class TaskDueDateRequiredException(BadRequestException):
+    message = "A deadline is required for new tasks"
+    field = "due_date"
+
+
+class TaskResultNoteRequiredException(BadRequestException):
+    message = "Describe the result when submitting the task"
+    field = "result_note"
+
+
+class TaskAcceptCommentRequiredException(BadRequestException):
+    message = "A comment is required with the grade"
+    field = "comment"
+
+
+class TaskDepartmentNotFoundException(NotFoundException):
+    message = "Department not found"
+
+
+class TaskDepartmentHeadException(BadRequestException):
+    message = "The department has no head with an account: set the head in HR first"
+    field = "department_id"
+
+
+class TaskDepartmentMemberException(BadRequestException):
+    message = "The assignee must work in the task's department"
+    field = "assignee_id"
+
+
+class TaskReviewReasonRequiredException(BadRequestException):
+    message = "Write the reason when returning the task or marking it not done"
+    field = "comment"
+
+
+class TaskReviewScoreRequiredException(BadRequestException):
+    message = "A score 0–100 is required when the task is done well"
+    field = "score"
+
+
+class TaskOpenLimitException(BadRequestException):
+    message = "The assignee already has the maximum number of open tasks"
+    field = "assignee_id"
+
+
+class DailyReportPlanRequiredException(BadRequestException):
+    message = "The plan for tomorrow is required"
+    field = "plan_text"
+
+
+class DailyReportHoursRequiredException(BadRequestException):
+    message = "Working hours are required"
+    field = "hours"
+
+
+class DailyReportNotFoundException(NotFoundException):
+    message = "Daily report not found"
+
+
+class DailyReportTaskException(BadRequestException):
+    message = "Only your own open tasks can be added to the report"
+    field = "items"
+
+
+class StaffOnlyException(ForbiddenException):
+    message = "Tasks and daily reports are for staff users only"
+
+
+class NotificationNotFoundException(NotFoundException):
+    message = "Notification not found"
+
+
+class ImpersonationForbiddenException(ForbiddenException):
+    message = "Not allowed while signed in as another user"
+
+
+class ImpersonationTargetException(BadRequestException):
+    message = "You can sign in only as an active staff user who is not a Super Admin"
+    field = "user_id"
+
+
+class NotImpersonatingException(BadRequestException):
+    message = "You are not signed in as another user"

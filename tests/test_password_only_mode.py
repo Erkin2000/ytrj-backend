@@ -5,6 +5,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 
 from src.account.models.user_model import UserORM
 from src.auth.services.password_service import hash_password
@@ -16,7 +17,8 @@ from src.common.responses.exceptions import (
     SignPasswordRequiredException,
 )
 from src.config import settings
-from tests.conftest import data
+from tests.conftest import data, db_run
+from tests.test_acts import FUND, SETTINGS, team  # noqa: F401
 from tests.test_bulletins import council_list, fund, pdf_upload  # noqa: F401
 
 PASSWORD = "Cyber-Test-12345"
@@ -111,3 +113,37 @@ def test_council_member_signs_bulletin_with_password(api, role_ids, fund, passwo
     r = c.post(sign, headers=headers, json={"decision": "AGREE", "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert data(r)["my"]["status"] == "SIGNED"
+
+
+# ---------- подпись акта паролем (способ подписи руководителя — E-IMZO) ----------
+
+
+def test_approver_signs_act_with_password(api, team, password_mode):  # noqa: F811
+    c = team.c
+    hashed = hash_password(PASSWORD)
+
+    async def set_password(session):
+        await session.execute(
+            text("UPDATE users SET hashed_password = :h WHERE id = :id"),
+            {"h": hashed, "id": team.approver_me["id"]},
+        )
+
+    db_run(set_password)
+    body = data(c.get(SETTINGS, headers=api.superadmin))
+    body.pop("updated_at"), body.pop("updated_by")
+    try:
+        c.put(SETTINGS, headers=api.superadmin, json={**body, "approver_method": "EIMZO"})
+        contract = team.contract()
+        act = team.ready_draft(contract["id"], period=("2026-12-01", "2026-12-20"))
+        team.submit(act["id"])  # исполнитель — подпись от руки
+        assert c.post(f"{FUND}/{act['id']}/accept", headers=team.reviewer).status_code == 200
+
+        sign = f"{FUND}/{act['id']}/sign"
+        r = c.post(sign, headers=team.approver, json={"password": "wrong"})
+        assert r.status_code == 403 and r.json()["code"] == "invalid_sign_password", r.text
+        r = c.post(sign, headers=team.approver, json={"password": PASSWORD})
+        assert r.status_code == 200, r.text
+        approver = next(s for s in data(r)["signatures"] if s["role"] == "APPROVER")
+        assert approver["cert_serial_number"] == PASSWORD_SERIAL
+    finally:
+        c.delete(SETTINGS, headers=api.superadmin)

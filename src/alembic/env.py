@@ -15,6 +15,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 import src.act.models.act_model  # noqa: E402, F401
 import src.hr.models.hr_model  # noqa: E402, F401
 import src.registry.models.registry_model  # noqa: E402, F401
+import src.task.models.task_model  # noqa: E402, F401
 import src.website.models.website_model  # noqa: E402, F401
 import src.yia.models  # noqa: E402, F401
 from src.account.models.user_model import UserORM  # noqa: E402, F401
@@ -30,6 +31,7 @@ from src.application.models.photo_model import ApplicationPhotoORM  # noqa: E402
 from src.application.models.resource_allocation_model import ResourceAllocationORM  # noqa: E402, F401
 from src.application.models.scoring_model import ScoringAttemptORM  # noqa: E402, F401
 from src.application.models.status_history_model import StatusHistoryORM  # noqa: E402, F401
+from src.auth.models.impersonation_model import ImpersonationSessionORM  # noqa: E402, F401
 from src.auth.models.refresh_token_model import RefreshTokenORM  # noqa: E402, F401
 from src.bulletin.models.bulletin_model import BulletinORM, BulletinSignatureORM  # noqa: E402, F401
 from src.config import settings  # noqa: E402

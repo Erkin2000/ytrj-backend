@@ -58,7 +58,7 @@ uv run uvicorn src.main:app --reload
 
 ### Стенд кибербезопасности (ветка `cyber`): только логин и пароль
 
-`PASSWORD_ONLY_MODE=true` в `.env`: все роли (включая заявителя и члена Совета) входят через `POST /auth/login`, а подпись бюллетеня (`POST /council/bulletins/{id}/sign`) и акта (`POST /my/acts/{id}/submit`, `POST /fund/acts/{id}/sign`) подтверждается полем `password` вместо `code` E-IMZO. Фронтенд узнаёт режим по `password_only` в `GET /auth/eimzo/config`. На боевом сервере — `false`.
+`PASSWORD_ONLY_MODE=true` в `.env`: все роли (включая заявителя и члена Совета) входят через `POST /auth/login`, а подпись бюллетеня (`POST /council/bulletins/{id}/sign`) и акта (`POST /my/acts/{id}/submit`, `POST /fund/acts/{id}/sign` — когда в `/act-signing-settings` выбран способ EIMZO; по умолчанию акты подписываются от руки) подтверждается полем `password` вместо `code` E-IMZO. Фронтенд узнаёт режим по `password_only` в `GET /auth/eimzo/config`. На боевом сервере — `false`.
 
 Миграция `c7b3e9a1f5d2` (`2026_12_10_cyber_test_users.py`) заводит по пользователю на каждую роль; логины и пароли — в `TEST_USERS` этой миграции (`qa_superadmin` / `Test-SuperAdmin-2026` и т.д.). Пароли известны — на боевую базу не применять.
 

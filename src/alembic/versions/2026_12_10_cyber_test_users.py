@@ -1,7 +1,7 @@
 """Тестовые логины и пароли для всех ролей (стенд кибербезопасности, ветка cyber)
 
 Revision ID: c7b3e9a1f5d2
-Revises: 6c8e0a2b4d7f
+Revises: e7a9c1d3f5b6
 Create Date: 2026-12-10
 
 По одному активному пользователю на каждую системную роль, с паролем и всеми
@@ -26,7 +26,7 @@ from src.auth.services.password_service import hash_password
 
 # revision identifiers, used by Alembic.
 revision: str = "c7b3e9a1f5d2"
-down_revision: str | Sequence[str] | None = "6c8e0a2b4d7f"
+down_revision: str | Sequence[str] | None = "e7a9c1d3f5b6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

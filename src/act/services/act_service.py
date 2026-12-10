@@ -1,12 +1,13 @@
 """Акты выполненных работ (dalolatnoma): черновик исполнителя → подпись исполнителя и
 отправка → проверка Фондом → подпись руководителя.
 
-DRAFT ─submit(E-IMZO)→ SUBMITTED ─accept→ ACCEPTED ─sign(E-IMZO)→ SIGNED
+DRAFT ─submit(подпись)→ SUBMITTED ─accept→ ACCEPTED ─sign(подпись)→ SIGNED
   ▲          │withdraw        │send_back          │send_back
   └──────────┘                └──→ RETURNED ←─────┘  (исполнитель правит и снова подписывает)
 Фонд может аннулировать акт до подписи руководителя (CANCELLED).
 
-Править можно только DRAFT / RETURNED — в них подписей нет. Возврат снимает подписи.
+Способ подписи для каждой стороны задаёт Super Admin (act_signing_settings): от руки на
+холсте (PNG хранится рядом с актом, его SHA-256 входит в хэш подписи) или ключом E-IMZO. Править можно только DRAFT / RETURNED — в них подписей нет. Возврат снимает подписи.
 Подписанный акт неизменяем: PDF формируется один раз и хранится вместе с SHA-256.
 """
 
@@ -24,6 +25,7 @@ from src.act.enums import (
     ActSignerRole,
     ActStatus,
     ContractStatus,
+    SigningMethod,
 )
 from src.act.hashing import content_hash, signature_hash
 from src.act.mappers import map_act_detail, map_act_list_item
@@ -45,6 +47,7 @@ from src.act.schemas.act_schema import (
     ActCreateDTO,
     ActDetailDTO,
     ActItemsDTO,
+    ActSignDTO,
     ActSubmissionCheckDTO,
     ActUpdateDTO,
     ActVerifyDTO,
@@ -52,7 +55,9 @@ from src.act.schemas.act_schema import (
     FundActFilterDTO,
     MyActFilterDTO,
 )
-from src.act.storage import ActFileStorage
+from src.act.schemas.signing_schema import ActSigningSettingsDTO
+from src.act.services.signing_settings_service import load_signing_settings
+from src.act.storage import ActFileStorage, decode_signature
 from src.act.text import act_number
 from src.auth.services.eimzo_service import EimzoService
 from src.auth.services.signer_service import confirm_signer
@@ -67,9 +72,11 @@ from src.common.responses.exceptions import (
     ActPdfNotFoundException,
     ActPeriodException,
     ActPeriodOverlapException,
+    ActSignatureInvalidException,
     ActStatusException,
     ContractClosedException,
     ContractNotFoundException,
+    EimzoInvalidCodeException,
     PermissionDeniedException,
     UserNotFoundException,
 )
@@ -363,7 +370,7 @@ class ActService(BaseService):
     # ---------- отправка исполнителем ----------
 
     @staticmethod
-    def missing(act: ActORM) -> list[str]:
+    def missing(act: ActORM, settings: ActSigningSettingsDTO) -> list[str]:
         missing = []
         if not act.items:
             missing.append("items")
@@ -371,14 +378,17 @@ class ActService(BaseService):
             missing.append("intro")
         if act.contract.status != ContractStatus.ACTIVE:
             missing.append("contract")
+        needs_pinfl = (
+            settings.require_contractor_pinfl or settings.contractor_method == SigningMethod.EIMZO
+        )
         contractor = act.contract.contractor
-        if contractor is None or not contractor.pinfl:
+        if needs_pinfl and (contractor is None or not contractor.pinfl):
             missing.append("contractor.pinfl")
         return missing
 
     async def submission_check(self, act_id: int, user: CurrentUserDTO) -> ActSubmissionCheckDTO:
         act = await self._mine(act_id, user)
-        missing = self.missing(act)
+        missing = self.missing(act, await load_signing_settings(self.db.session))
         return ActSubmissionCheckDTO(ready=not missing, missing=missing)
 
     async def _certificate(self, code: str | None, password: str | None, user_id: int):
@@ -389,40 +399,80 @@ class ActService(BaseService):
             raise UserNotFoundException()
         return await confirm_signer(person, code=code, password=password, eimzo=self.eimzo)
 
-    @staticmethod
-    def _signature(act: ActORM, role: ActSignerRole, user: CurrentUserDTO, certificate, previous):
+    async def _signature(
+        self,
+        act: ActORM,
+        role: ActSignerRole,
+        user: CurrentUserDTO,
+        data: ActSignDTO,
+        settings: ActSigningSettingsDTO,
+        previous: str | None,
+    ) -> ActSignatureORM:
+        """Подпись способом из настроек. От руки — проверенный PNG на диске, его SHA-256
+        входит в хэш; E-IMZO — сертификат подписанта, ПИНФЛ входит в хэш."""
+        method = (
+            settings.contractor_method
+            if role == ActSignerRole.CONTRACTOR
+            else settings.approver_method
+        )
+        if method == SigningMethod.EIMZO:
+            if not data.code and not data.password:
+                raise EimzoInvalidCodeException()
+            # PASSWORD_ONLY_MODE: вместо кода E-IMZO подпись подтверждается паролем.
+            certificate = await self._certificate(data.code, data.password, user.id)
+            signed_at = utcnow()
+            return ActSignatureORM(
+                role=role,
+                signer_id=user.id,
+                signer_full_name=user.full_name or user.username,
+                signed_at=signed_at,
+                cert_pinfl=certificate.pinfl,
+                cert_full_name=certificate.full_name,
+                cert_serial_number=certificate.serial_number,
+                cert_valid_from=certificate.valid_from,
+                cert_valid_to=certificate.valid_to,
+                cert_tin=certificate.individual_tin,
+                eimzo_request_id=certificate.request_id,
+                document_hash=signature_hash(
+                    act.content_hash, role.value, certificate.pinfl, signed_at, previous
+                ),
+            )
+        if not data.signature:
+            raise ActSignatureInvalidException()
+        image = decode_signature(data.signature, settings.min_ink_pixels)
+        image_sha256 = ActFileStorage.sha256_bytes(image)
         signed_at = utcnow()
+        path = await self.storage.save_signature(act.id, role.value, image)
         return ActSignatureORM(
             role=role,
             signer_id=user.id,
             signer_full_name=user.full_name or user.username,
             signed_at=signed_at,
-            cert_pinfl=certificate.pinfl,
-            cert_full_name=certificate.full_name,
-            cert_serial_number=certificate.serial_number,
-            cert_valid_from=certificate.valid_from,
-            cert_valid_to=certificate.valid_to,
-            cert_tin=certificate.individual_tin,
-            eimzo_request_id=certificate.request_id,
+            signature_path=path,
+            signature_sha256=image_sha256,
             document_hash=signature_hash(
-                act.content_hash, role.value, certificate.pinfl, signed_at, previous
+                act.content_hash, role.value, str(user.id), signed_at, previous, image_sha256
             ),
         )
 
-    async def submit(
-        self, act_id: int, code: str | None, user: CurrentUserDTO, password: str | None = None
-    ) -> ActDetailDTO:
+    async def _drop_signatures(self, act: ActORM) -> None:
+        for s in act.signatures:
+            if s.signature_path:
+                await self.storage.delete(s.signature_path)
+        act.signatures.clear()
+
+    async def submit(self, act_id: int, data: ActSignDTO, user: CurrentUserDTO) -> ActDetailDTO:
         act = await self._editable(act_id, user)
-        missing = self.missing(act)
+        settings = await load_signing_settings(self.db.session)
+        missing = self.missing(act, settings)
         if missing:
             raise ActNotReadyException(missing)
         await self._check_period(act.contract, act.period_from, act.period_to, act.id)
-        certificate = await self._certificate(code, password, user.id)
 
         previous_status = act.status
         act.content_hash = content_hash(act)
         act.signatures.append(
-            self._signature(act, ActSignerRole.CONTRACTOR, user, certificate, None)
+            await self._signature(act, ActSignerRole.CONTRACTOR, user, data, settings, None)
         )
         act.status = ActStatus.SUBMITTED
         act.submitted_at = utcnow()
@@ -436,7 +486,7 @@ class ActService(BaseService):
         act = await self._mine(act_id, user, for_update=True)
         if act.status != ActStatus.SUBMITTED:
             raise ActStatusException()
-        act.signatures.clear()
+        await self._drop_signatures(act)
         act.content_hash = None
         act.submitted_at = None
         act.status = ActStatus.DRAFT
@@ -490,7 +540,7 @@ class ActService(BaseService):
                 raise ActStatusException()
             raise PermissionDeniedException()
         previous_status = act.status
-        act.signatures.clear()
+        await self._drop_signatures(act)
         act.content_hash = None
         act.accepted_at = None
         act.accepted_by_id = None
@@ -513,24 +563,22 @@ class ActService(BaseService):
         await self.db.commit()
         return self._detail(await self._reload(act.id), user)
 
-    async def sign(
-        self, act_id: int, code: str | None, user: CurrentUserDTO, password: str | None = None
-    ) -> ActDetailDTO:
+    async def sign(self, act_id: int, data: ActSignDTO, user: CurrentUserDTO) -> ActDetailDTO:
         act = await self._fund(act_id, user, for_update=True)
         if not self._is_approver(act, user):
             raise ActNotApproverException()
         if act.status != ActStatus.ACCEPTED:
             raise ActStatusException()
         self._assert_unchanged(act)
-        certificate = await self._certificate(code, password, user.id)
 
         contractor_signature = next(
             (s for s in act.signatures if s.role == ActSignerRole.CONTRACTOR), None
         )
         if contractor_signature is None:
             raise ActStatusException("The contractor signature is missing")
-        signature = self._signature(
-            act, ActSignerRole.APPROVER, user, certificate, contractor_signature.document_hash
+        settings = await load_signing_settings(self.db.session)
+        signature = await self._signature(
+            act, ActSignerRole.APPROVER, user, data, settings, contractor_signature.document_hash
         )
         act.signatures.append(signature)
         act.status = ActStatus.SIGNED
@@ -538,7 +586,7 @@ class ActService(BaseService):
         self._event(act, ActEventType.SIGNED, ActStatus.ACCEPTED, user)
         await self.db.flush()
 
-        pdf = render_act_pdf(act, utcnow())
+        pdf = render_act_pdf(act, utcnow(), settings.pdf)
         act.final_pdf_path = await self.storage.save_pdf(act.id, pdf)
         act.final_pdf_sha256 = ActFileStorage.sha256_bytes(pdf)
         await self.db.commit()
@@ -555,7 +603,8 @@ class ActService(BaseService):
             if not path.exists():
                 raise ActPdfNotFoundException()
             return await self.storage.read(act.final_pdf_path), name
-        return render_act_pdf(act, utcnow()), name
+        settings = await load_signing_settings(self.db.session)
+        return render_act_pdf(act, utcnow(), settings.pdf), name
 
     async def my_pdf(self, act_id: int, user: CurrentUserDTO) -> tuple[bytes, str]:
         return await self._pdf(await self._mine(act_id, user))

@@ -26,6 +26,7 @@ from src.common.responses.exceptions import (
     ActNotReadyException,
     ActPeriodException,
     ActPeriodOverlapException,
+    ActSignatureInvalidException,
     ActStatusException,
     ContractClosedException,
     ContractNotFoundException,
@@ -298,10 +299,11 @@ async def submission_check(act_id: int, db: DBDep, user: CurrentUserDep):
 
 @router.post(
     "/{act_id}/submit",
-    summary="Подписать акт ключом E-IMZO и отправить в Фонд",
+    summary="Подписать акт и отправить в Фонд",
     description=(
-        "`code` — с моста E-IMZO; ПИНФЛ сертификата должен совпасть с ПИНФЛ исполнителя. "
-        "Фиксируется SHA-256 содержимого акта: строки, файлы приложения и реквизиты договора."
+        "Способ подписи — из настроек (`contractor_method`): HAND — `signature`, PNG подписи "
+        "с холста (data URL); EIMZO — `code` моста E-IMZO, ПИНФЛ сертификата должен совпасть "
+        "с ПИНФЛ исполнителя. Фиксируется SHA-256 содержимого акта."
     ),
     dependencies=[update_dep],
     responses={
@@ -311,6 +313,7 @@ async def submission_check(act_id: int, db: DBDep, user: CurrentUserDep):
             ActNotEditableException,
             ActNotReadyException,
             ActPeriodException,
+            ActSignatureInvalidException,
             EimzoInvalidCodeException,
         ),
         403: error_examples(EimzoSignerMismatchException),
@@ -319,7 +322,7 @@ async def submission_check(act_id: int, db: DBDep, user: CurrentUserDep):
     },
 )
 async def submit_act(act_id: int, data: ActSignDTO, db: DBDep, user: CurrentUserDep):
-    result = await ActService(db).submit(act_id, data.code, user, data.password)
+    result = await ActService(db).submit(act_id, data, user)
     return ResponseBuilder.success(data=result, message="Act submitted.")
 
 

@@ -25,6 +25,7 @@ NoteStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255
 CaptionStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 UrlStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 TitleStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+SIGNATURE_MAX_CHARS = 700_000  # ~500 КБ PNG в base64
 CodeStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
 PasswordStr = Annotated[str, StringConstraints(min_length=1, max_length=512)]
 
@@ -253,8 +254,15 @@ class ActAttachmentOrderDTO(BaseModel):
 class ActSignDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    signature: str | None = Field(
+        None,
+        min_length=32,
+        max_length=SIGNATURE_MAX_CHARS,
+        description="Подпись от руки (способ HAND): PNG с холста как data URL "
+        "(`data:image/png;base64,…`).",
+    )
     code: CodeStr | None = Field(
-        default=None, description="Одноразовый код моста E-IMZO (живёт 60 секунд)."
+        None, description="Способ EIMZO: одноразовый код моста E-IMZO (живёт 60 секунд)."
     )
     password: PasswordStr | None = Field(
         default=None,
@@ -362,6 +370,7 @@ class ActSignatureDTO(BaseModel):
     cert_full_name: str | None = None
     cert_serial_number: str | None = None
     cert_valid_to: str | None = None
+    image: str | None = Field(default=None, description="Подпись от руки (data URL PNG).")
     document_hash: str
 
 

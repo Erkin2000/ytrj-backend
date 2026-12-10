@@ -19,6 +19,7 @@ from src.hr.schemas.hr_schema import (
     DepartmentCreateDTO,
     DepartmentUpdateDTO,
     EmployeeCreateDTO,
+    EmployeeRoleAssignDTO,
     EmployeeUpdateDTO,
     ImportCommitDTO,
     PassportUpdateDTO,
@@ -281,6 +282,30 @@ async def update_employee(
 ):
     employee = await HrEmployeeService(db).update(user, employee_id, data, client_ip(request))
     return ResponseBuilder.success(data=employee, message="Employee updated.")
+
+
+@router.put(
+    "/employees/{employee_id}/role",
+    summary="Выдать / отозвать роль сотруднику на платформе",
+    description=(
+        "Роль выдаётся учётке сотрудника. Если учётка не привязана, она ищется по ПИНФЛ "
+        "сотрудника или создаётся (логин `xodim.<ПИНФЛ>`, вход через YIA Portal). "
+        "Нужны также права `users.update` (и `users.create` для новой учётки)."
+    ),
+    dependencies=perm(Module.HR_EMPLOYEES, Action.UPDATE),
+    responses={
+        200: success_example(EMPLOYEE_ITEM_EXAMPLE, "Role assigned."),
+        **COMMON_ERRORS,
+        **EMPLOYEE_NOT_FOUND,
+    },
+)
+async def assign_employee_role(
+    employee_id: int, data: EmployeeRoleAssignDTO, db: DBDep, user: CurrentUserDep, request: Request
+):
+    employee = await HrEmployeeService(db).assign_role(
+        user, employee_id, data.role_id, client_ip(request)
+    )
+    return ResponseBuilder.success(data=employee, message="Role assigned.")
 
 
 @router.delete(

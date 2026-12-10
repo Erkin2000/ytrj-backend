@@ -2,8 +2,8 @@
 
 «TASDIQLAYMAN» руководителя, заголовок, дата и город, вводная часть с реквизитами
 договора и периодом, таблица выполненных работ, заключительные абзацы, строки
-подписей «Topshiruvchi» / «Qabul qiluvchi» (после подписи — штамп E-IMZO с владельцем
-и серийным номером сертификата), приложение со скриншотами и QR-код проверки.
+подписей «Topshiruvchi» / «Qabul qiluvchi» (после подписи — подпись от руки поверх линии
+и время подписи; у старых актов — штамп E-IMZO), приложение со скриншотами и QR-код проверки.
 
 Пока акт не подписан руководителем, на каждой странице — водяной знак «QORALAMA».
 Подписанный акт формируется один раз, сохраняется на диск и больше не меняется.
@@ -19,6 +19,7 @@ from PIL import Image
 from src.act.enums import ActSignerRole, ActStatus
 from src.act.mappers import verify_url
 from src.act.models.act_model import ActORM, ActSignatureORM
+from src.act.schemas.signing_schema import ActSignaturePdfSettings
 from src.act.text import short_name, uz_date, uz_period, uz_quoted_date
 from src.bulletin.enums import TASHKENT_TZ
 from src.bulletin.pdf import draw_qr
@@ -37,8 +38,9 @@ def fmt(value: datetime) -> str:
 
 
 class ActPDF(FPDF):
-    def __init__(self, number: str, draft: bool):
+    def __init__(self, number: str, draft: bool, style: ActSignaturePdfSettings):
         super().__init__(format="A4")
+        self.style = style  # размер рисунка подписи и время под ней — из настроек
         self.number = number
         self.draft = draft
         self.add_font(FONT, "", str(FONTS_DIR / "DejaVuSans.ttf"))
@@ -79,8 +81,37 @@ class ActPDF(FPDF):
         self.ln(after)
 
 
+def _hand(pdf: ActPDF, signature: ActSignatureORM | None, x: float, width: float, line_y: float):
+    """Рисунок подписи от руки поверх линии «_______________»: по центру отрезка шириной
+    `width` от `x`, низ чуть ниже линии — как живая подпись."""
+    if signature is None or not signature.signature_path:
+        return
+    from src.act.storage import ActFileStorage
+
+    path = ActFileStorage().absolute_path(signature.signature_path)
+    if not path.exists():
+        return
+    with Image.open(path) as image:
+        iw, ih = image.size
+    if not iw or not ih:
+        return
+    scale = min(pdf.style.width_mm / iw, pdf.style.height_mm / ih)
+    w, h = iw * scale, ih * scale
+    pdf.image(str(path), x=x + (width - w) / 2, y=line_y + LINE + 1.5 - h, w=w, h=h)
+
+
 def _stamp(pdf: ActPDF, signature: ActSignatureORM, x: float, width: float) -> None:
-    """Штамп электронной подписи под строкой подписи."""
+    """Под строкой подписи: время подписи от руки или (у старых актов) штамп E-IMZO."""
+    if not signature.cert_serial_number:
+        if not pdf.style.show_time:
+            return
+        pdf.set_x(x)
+        pdf.set_font(FONT, size=7.5)
+        pdf.set_text_color(110)
+        pdf.cell(width, 3.6, f"Imzolangan: {fmt(signature.signed_at)}", align="C")
+        pdf.set_text_color(0)
+        pdf.ln(3.6)
+        return
     pdf.set_x(x)
     pdf.set_font(FONT, size=7.5)
     pdf.set_text_color(30, 64, 175)
@@ -97,12 +128,15 @@ def _stamp(pdf: ActPDF, signature: ActSignatureORM, x: float, width: float) -> N
 
 
 def _signature_line(pdf: ActPDF, label: str, name: str, signature: ActSignatureORM | None) -> None:
+    pdf.ln(max(pdf.style.height_mm - LINE, 0))  # место для подписи над линией
+    y = pdf.get_y()
     pdf.set_font(FONT, size=BODY)
     pdf.cell(45, LINE, label)
     pdf.cell(55, LINE, "_______________", align="C")
     pdf.cell(0, LINE, short_name(name), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    _hand(pdf, signature, pdf.l_margin + 45, 55, y)
     if signature is not None:
-        _stamp(pdf, signature, pdf.l_margin + 45, 75)
+        _stamp(pdf, signature, pdf.l_margin + 45, 55)
     pdf.ln(4)
 
 
@@ -112,11 +146,13 @@ def _image_height(path: Path, width: float) -> float:
     return width * h / w if w else width
 
 
-def render_act_pdf(act: ActORM, now: datetime) -> bytes:
+def render_act_pdf(
+    act: ActORM, now: datetime, style: ActSignaturePdfSettings | None = None
+) -> bytes:
     contract = act.contract
     number = act.number or f"#{act.id}"
     signed = act.status == ActStatus.SIGNED
-    pdf = ActPDF(number, draft=not signed)
+    pdf = ActPDF(number, draft=not signed, style=style or ActSignaturePdfSettings())
     pdf.add_page()
 
     signatures = {s.role: s for s in act.signatures}
@@ -140,8 +176,9 @@ def render_act_pdf(act: ActORM, now: datetime) -> bytes:
         new_x=XPos.LEFT,
         new_y=YPos.NEXT,
     )
-    pdf.ln(2)
+    pdf.ln(max(pdf.style.height_mm - LINE, 2))
     pdf.set_x(block_x)
+    line_y = pdf.get_y()
     pdf.cell(
         block_w,
         LINE,
@@ -150,6 +187,9 @@ def render_act_pdf(act: ActORM, now: datetime) -> bytes:
         new_x=XPos.LEFT,
         new_y=YPos.NEXT,
     )
+    underline_w = pdf.get_string_width("_______________")
+    full_w = pdf.get_string_width(f"_______________ {approver_short}")
+    _hand(pdf, approver_sig, block_x + (block_w - full_w) / 2, underline_w, line_y)
     pdf.set_font(FONT, size=8)
     pdf.cell(block_w, 4, "(FISh)", align="C", new_x=XPos.LEFT, new_y=YPos.NEXT)
     if approver_sig is not None:
@@ -229,7 +269,7 @@ def render_act_pdf(act: ActORM, now: datetime) -> bytes:
         "uchun asos sifatida qabul qilinadi.",
         after=8,
     )
-    if pdf.get_y() + 60 > pdf.h - pdf.b_margin:
+    if pdf.get_y() + 44 + 2 * pdf.style.height_mm > pdf.h - pdf.b_margin:
         pdf.add_page()
     _signature_line(pdf, "“Topshiruvchi”", contract.contractor_name, contractor_sig)
     _signature_line(pdf, "“Qabul qiluvchi”", contract.approver_name, approver_sig)

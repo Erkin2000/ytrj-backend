@@ -314,3 +314,55 @@ def test_photo(client, hr_manager):
         files={"file": ("doc.pdf", PDF, "application/pdf")},
     )
     assert r.status_code == 400
+
+
+def test_assign_role_creates_links_and_revokes(client, superadmin, role_ids, hr_manager):
+    pinfl = "31212199900077"
+
+    async def drop_user(session):
+        await session.execute(text("DELETE FROM users WHERE pinfl = :p"), {"p": pinfl})
+
+    db_run(drop_user)
+    no_pinfl = make_employee(client, hr_manager, full_name="TEST Role NoPinfl")
+    r = client.put(
+        f"/api/v1/hr/employees/{no_pinfl['id']}/role",
+        json={"role_id": role_ids["HR_OPERATOR"]},
+        headers=superadmin,
+    )
+    assert r.status_code == 400, r.text
+
+    employee = make_employee(client, hr_manager, full_name="TEST Role Person", pinfl=pinfl)
+    # HR без прав на пользователей роль не выдаёт
+    r = client.put(
+        f"/api/v1/hr/employees/{employee['id']}/role",
+        json={"role_id": role_ids["HR_OPERATOR"]},
+        headers=hr_manager,
+    )
+    assert r.status_code == 403, r.text
+    assert db_scalar(text("SELECT count(*) FROM users WHERE pinfl = :p"), {"p": pinfl}) == 0
+
+    r = client.put(
+        f"/api/v1/hr/employees/{employee['id']}/role",
+        json={"role_id": role_ids["HR_OPERATOR"]},
+        headers=superadmin,
+    )
+    assert r.status_code == 200, r.text
+    user_id = data(r)["user_id"]
+    assert user_id
+    user = data(client.get(f"/api/v1/users/{user_id}", headers=superadmin))
+    assert user["username"] == f"xodim.{pinfl}"
+    assert user["role"]["code"] == "HR_OPERATOR"
+
+    r = client.put(
+        f"/api/v1/hr/employees/{employee['id']}/role",
+        json={"role_id": role_ids["HR_MANAGER"]},
+        headers=superadmin,
+    )
+    assert data(r)["user_id"] == user_id
+    assert data(client.get(f"/api/v1/users/{user_id}", headers=superadmin))["role"]["code"] == "HR_MANAGER"
+
+    r = client.put(f"/api/v1/hr/employees/{employee['id']}/role", json={"role_id": None}, headers=superadmin)
+    assert r.status_code == 200, r.text
+    assert data(client.get(f"/api/v1/users/{user_id}", headers=superadmin))["role"] is None
+
+    db_run(drop_user)

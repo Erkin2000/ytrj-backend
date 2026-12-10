@@ -43,6 +43,7 @@ class RefreshTokenDTO(BaseModel):
     is_revoked: bool
     user_agent: str | None = None
     ip_address: str | None = None
+    impersonation_id: int | None = None
     created_at: datetime
 
 
@@ -52,6 +53,34 @@ class RefreshTokenCreateDTO(BaseModel):
     expires_at: datetime
     user_agent: str | None = None
     ip_address: str | None = None
+    impersonation_id: int | None = None
+
+
+# ---------- вход под пользователем (Super Admin) ----------
+
+
+class ImpersonateDTO(BaseModel):
+    user_id: int = Field(description="Под кем войти: активный сотрудник, не Super Admin.")
+    reason: str | None = Field(
+        None, max_length=500, description="Зачем вход — сохраняется в журнале."
+    )
+
+
+class ImpersonationDTO(BaseModel):
+    """Запись журнала входов Super Admin под пользователями."""
+
+    id: int
+    admin_id: int | None = None
+    admin_name: str
+    target_id: int | None = None
+    target_name: str
+    reason: str | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    started_at: datetime
+    expires_at: datetime
+    ended_at: datetime | None = None
+    active: bool
 
 
 # ---------- YIA SSO ----------

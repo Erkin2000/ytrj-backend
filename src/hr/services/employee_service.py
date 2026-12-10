@@ -6,13 +6,19 @@ from pathlib import Path
 from fastapi import UploadFile
 
 from src.account.models.user_model import UserORM
-from src.account.schemas.user_schema import CurrentUserDTO
+from src.account.schemas.user_schema import (
+    CurrentUserDTO,
+    UserRequestAddDTO,
+    UserRoleAssignDTO,
+)
+from src.account.services.user_service import UserService
 from src.act.models.act_model import ContractORM
 from src.common.responses.exceptions import (
     HrContractNotFoundException,
     HrDepartmentNotFoundException,
     HrEmployeeFileNotFoundException,
     HrEmployeeNotFoundException,
+    HrEmployeePinflRequiredException,
     HrEmployeePinflTakenException,
     HrEmployeeUserNotFoundException,
     HrEmployeeUserTakenException,
@@ -155,6 +161,52 @@ class HrEmployeeService(BaseService):
         await self.db.session.delete(employee)
         await self.db.commit()
         await self.storage.delete_employee_dir(employee_id)
+
+    async def assign_role(
+        self, user: CurrentUserDTO, employee_id: int, role_id: int | None, ip: str | None = None
+    ) -> EmployeeDTO:
+        """Роль на платформе выдаётся учётке сотрудника. Учётка — привязанная, иначе
+        найденная по ПИНФЛ, иначе новая (вход через YIA Portal по ПИНФЛ). Права на
+        управление пользователями проверяет UserService."""
+        employee = await self._get(employee_id)
+        users = UserService(self.db)
+        user_id = employee.user_id
+
+        if user_id is None and role_id is None:
+            return await self.get_detail(employee_id)
+
+        if user_id is None:
+            if not employee.pinfl:
+                raise HrEmployeePinflRequiredException()
+            existing = await self.db.user.get_orm_by_pinfl(employee.pinfl)
+            if existing is not None:
+                other = await self.db.hr_employee.get_by_user(existing.id)
+                if other is not None and other.id != employee.id:
+                    raise HrEmployeeUserTakenException()
+                user_id = existing.id
+            else:
+                created = await users.add_user(
+                    UserRequestAddDTO(
+                        username=f"xodim.{employee.pinfl}",
+                        pinfl=employee.pinfl,
+                        role_id=role_id,
+                        full_name=employee.full_name,
+                    ),
+                    user,
+                )
+                employee = await self._get(employee_id)
+                employee.user_id = created.id
+                employee.updated_by_id = user.id
+                self._audit(user, HrAuditAction.EMPLOYEE_UPDATE, employee_id, ip, "role")
+                await self.db.commit()
+                return await self.get_detail(employee_id)
+            employee.user_id = user_id
+
+        employee.updated_by_id = user.id
+        self._audit(user, HrAuditAction.EMPLOYEE_UPDATE, employee_id, ip, "role")
+        # assign_role проверяет права и сохраняет всё одной транзакцией.
+        await users.assign_role(user_id, UserRoleAssignDTO(role_id=role_id), user)
+        return await self.get_detail(employee_id)
 
     async def _get(self, employee_id: int) -> HrEmployeeORM:
         employee = await self.db.hr_employee.get_orm(employee_id)

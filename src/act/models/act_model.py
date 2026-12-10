@@ -188,7 +188,8 @@ class ActAttachmentORM(Base):
 
 
 class ActSignatureORM(Base):
-    """Подпись акта ключом E-IMZO: одна на роль."""
+    """Подпись акта: одна на роль. Ставится от руки на холсте (PNG в `signature_path`);
+    у старых подписей ключом E-IMZO заполнены поля `cert_*`."""
 
     __tablename__ = "act_signatures"
     __table_args__ = (UniqueConstraint("act_id", "role", name="uq_act_signature_role"),)
@@ -211,6 +212,8 @@ class ActSignatureORM(Base):
     cert_valid_to: Mapped[str | None] = mapped_column(String(32))
     cert_tin: Mapped[str | None] = mapped_column(String(16))
     eimzo_request_id: Mapped[str | None] = mapped_column(String(128))
+    signature_path: Mapped[str | None] = mapped_column(String(255))
+    signature_sha256: Mapped[str | None] = mapped_column(String(64))
     # SHA-256 того, что подписано: хэш содержимого акта, роль, подписант, время
     # (у руководителя — ещё и хэш подписи исполнителя).
     document_hash: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -244,3 +247,16 @@ class ActEventORM(Base):
     )
 
     act: Mapped["ActORM"] = relationship(back_populates="events")
+
+
+class ActSigningSettingsORM(Base):
+    """Одна строка (id=1): настройки подписи актов в JSONB, см. ActSigningSettingsDTO."""
+
+    __tablename__ = "act_signing_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    updated_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
