@@ -16,31 +16,33 @@
 даёт сертификат с этим ПИНФЛ.
 """
 
-import asyncio
 import logging
 import re
-import time
 
 import httpx
 
 from src.auth.schemas.auth_schema import EimzoCertificateDTO, EimzoConfigDTO
 from src.common.responses.exceptions import EimzoException, EimzoInvalidCodeException
+from src.common.yia_gateway import YiaTokenError, YiaTokenProvider
 from src.config import settings
 
 logger = logging.getLogger(__name__)
 
-TOKEN_PATH = "/api/v1/auth/token"
 RESULT_PATH = "/api/v1/eimzo/result"
 MOCK_CODE = re.compile(r"^mock-(\d{14})(?:-.*)?$")
-# Токен обновляется заранее, чтобы не истечь посреди запроса.
-TOKEN_REFRESH_MARGIN_SECONDS = 60
+
+
+# Токен партнёрского шлюза: общий кэш на процесс (см. src/common/yia_gateway.py).
+_token_provider = YiaTokenProvider(
+    api_url=lambda: settings.EIMZO_API_URL,
+    client_id=lambda: settings.EIMZO_CLIENT_ID,
+    client_secret=lambda: settings.EIMZO_CLIENT_SECRET,
+    timeout=lambda: settings.EIMZO_TIMEOUT_SECONDS,
+    name="E-IMZO",
+)
 
 
 class EimzoService:
-    _token: str | None = None
-    _token_expires_at: float = 0.0
-    _token_lock: asyncio.Lock | None = None
-
     @staticmethod
     def config() -> EimzoConfigDTO:
         return EimzoConfigDTO(
@@ -61,7 +63,7 @@ class EimzoService:
         response = await self._post_result(code, await self._get_token())
         if response.status_code == 401:
             # Токен отозван или истёк раньше срока — один повтор с новым токеном.
-            type(self)._token = None
+            _token_provider.invalidate()
             response = await self._post_result(code, await self._get_token())
         return self._parse_result(response)
 
@@ -85,47 +87,14 @@ class EimzoService:
     # ---------- токен ----------
 
     async def _get_token(self) -> str:
-        cls = type(self)
-        if cls._token_lock is None:
-            cls._token_lock = asyncio.Lock()
-        async with cls._token_lock:
-            if cls._token and time.monotonic() < cls._token_expires_at:
-                return cls._token
-
-            try:
-                async with httpx.AsyncClient(timeout=settings.EIMZO_TIMEOUT_SECONDS) as client:
-                    response = await client.post(
-                        f"{settings.EIMZO_API_URL}{TOKEN_PATH}",
-                        json={
-                            "grant_type": "client_credentials",
-                            "client_id": settings.EIMZO_CLIENT_ID,
-                            "client_secret": settings.EIMZO_CLIENT_SECRET,
-                        },
-                    )
-            except httpx.HTTPError as exc:
-                logger.warning("E-IMZO token request failed: %s", exc)
+        try:
+            return await _token_provider.get_token()
+        except YiaTokenError as exc:
+            if exc.status_code is None:
                 raise EimzoException() from exc
-
-            if response.status_code != 200:
-                logger.error(
-                    "E-IMZO token request rejected (%s): %s",
-                    response.status_code,
-                    response.text[:300],
-                )
-                raise EimzoException("E-IMZO client is not authorized")
-
-            try:
-                payload = response.json()
-                token = payload["access_token"]
-                expires_in = int(payload.get("expires_in") or 3600)
-            except (ValueError, KeyError, TypeError):
+            if exc.status_code == 200:
                 raise EimzoException("E-IMZO returned malformed token response") from None
-
-            cls._token = token
-            cls._token_expires_at = time.monotonic() + max(
-                expires_in - TOKEN_REFRESH_MARGIN_SECONDS, 1
-            )
-            return token
+            raise EimzoException("E-IMZO client is not authorized") from None
 
     # ---------- результат подписи ----------
 

@@ -12,3 +12,6 @@ __pycache__/
 media/
 
 *.xlsx
+
+# Google service-account key (Sheets monitoring)
+secrets/

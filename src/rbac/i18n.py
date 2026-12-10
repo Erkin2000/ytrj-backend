@@ -405,6 +405,156 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
             "E-IMZO signature of reports under contracts where they are the approver",
         ),
     },
+    "hr_employees.create": {
+        "uz": ('Xodim qoʻshish', 'Yangi shtat xodimi yoki FHSH mutaxassisi'),
+        "en": ('Add employees', 'New staff employee or civil-contract specialist'),
+    },
+    "hr_employees.read": {
+        "uz": ('Xodimlarni koʻrish', 'Xodimlar roʻyxati va portfoliosi'),
+        "en": ('View employees', 'Employee list and portfolios'),
+    },
+    "hr_employees.update": {
+        "uz": ('Xodimlarni oʻzgartirish', 'Maʼlumotlar, obyektivka, vazifalar, import'),
+        "en": ('Edit employees', 'Data, CV, duties, import'),
+    },
+    "hr_employees.delete": {
+        "uz": ('Xodimni oʻchirish', 'Xodim kartochkasini oʻchirish'),
+        "en": ('Delete employees', 'Delete an employee record'),
+    },
+    "hr_pii.read": {
+        "uz": ('Pasport maʼlumotlarini koʻrish', 'Xodim pasporti; har bir koʻrish jurnalga yoziladi'),
+        "en": ('View passport data', 'Employee passport; every view is logged'),
+    },
+    "hr_pii.update": {
+        "uz": ('Pasport maʼlumotlarini oʻzgartirish', 'Xodim pasportini kiritish va oʻzgartirish'),
+        "en": ('Edit passport data', 'Enter and change an employee passport'),
+    },
+    "hr_files.create": {
+        "uz": ('Xodim fayllarini yuklash', 'Diplomlar, sertifikatlar, skanlar'),
+        "en": ('Upload employee files', 'Diplomas, certificates, scans'),
+    },
+    "hr_files.read": {
+        "uz": ('Xodim fayllarini yuklab olish', 'Fayllarni koʻrish va yuklab olish'),
+        "en": ('Download employee files', 'View and download files'),
+    },
+    "hr_files.delete": {
+        "uz": ('Xodim fayllarini oʻchirish', 'Xodim faylini oʻchirish'),
+        "en": ('Delete employee files', 'Delete an employee file'),
+    },
+    "hr_documents.create": {
+        "uz": ('Kadr hujjatlarini tayyorlash', 'Shartnomalar, buyruqlar, tabellar'),
+        "en": ('Generate HR documents', 'Contracts, orders, timesheets'),
+    },
+    "hr_documents.read": {
+        "uz": ('Kadr hujjatlarini koʻrish', 'Jurnal va hujjatlarni yuklab olish'),
+        "en": ('View HR documents', 'Log and document downloads'),
+    },
+    "hr_documents.delete": {
+        "uz": ('Kadr hujjatlarini oʻchirish', 'Tayyorlangan hujjatni oʻchirish'),
+        "en": ('Delete HR documents', 'Delete a generated document'),
+    },
+    "hr_templates.create": {
+        "uz": ('Shablon qoʻshish', 'Word / Excel shablonini yuklash'),
+        "en": ('Add templates', 'Upload a Word / Excel template'),
+    },
+    "hr_templates.read": {
+        "uz": ('Shablonlarni koʻrish', 'Hujjat shablonlari katalogi'),
+        "en": ('View templates', 'Document template catalog'),
+    },
+    "hr_templates.update": {
+        "uz": ('Shablonlarni oʻzgartirish', 'Shablon fayli va maydonlarini almashtirish'),
+        "en": ('Edit templates', 'Replace template file and fields'),
+    },
+    "hr_templates.delete": {
+        "uz": ('Shablonni oʻchirish', 'Oʻz shablonini oʻchirish'),
+        "en": ('Delete templates', 'Delete a custom template'),
+    },
+    "hr_tasks.create": {
+        "uz": ('Topshiriq berish', 'Xodim yoki boʻlimga yangi topshiriq'),
+        "en": ('Create tasks', 'New task for an employee or department'),
+    },
+    "hr_tasks.read": {
+        "uz": ('Topshiriqlarni koʻrish', 'Topshiriqlar va ijro dashbordi'),
+        "en": ('View tasks', 'Tasks and completion dashboard'),
+    },
+    "hr_tasks.update": {
+        "uz": ('Topshiriqlarni oʻzgartirish', 'Muddat, ijrochi, holat, foiz'),
+        "en": ('Edit tasks', 'Due date, assignee, status, percent'),
+    },
+    "hr_tasks.delete": {
+        "uz": ('Topshiriqni oʻchirish', 'Topshiriqni oʻchirish'),
+        "en": ('Delete tasks', 'Delete a task'),
+    },
+    "hr_attendance.read": {
+        "uz": ('Tabelni koʻrish', 'Davomat va tabel'),
+        "en": ('View timesheet', 'Attendance and timesheet'),
+    },
+    "hr_attendance.update": {
+        "uz": ('Tabelni oʻzgartirish', 'Verifix bilan sinxronlash va qoʻlda tuzatish'),
+        "en": ('Edit timesheet', 'Verifix sync and manual corrections'),
+    },
+    "hr_ai.create": {
+        "uz": ('Kadrlar AI yordamchisi', 'Matn va ovoz orqali buyruqlar, namuna asosida hujjat'),
+        "en": ('HR AI assistant', 'Text and voice commands, documents from a sample'),
+    },
+    "hr_settings.read": {
+        "uz": ('Kadr maʼlumotnomalarini koʻrish', 'Boʻlimlar, lavozimlar, bayramlar'),
+        "en": ('View HR reference data', 'Departments, positions, holidays'),
+    },
+    "hr_settings.update": {
+        "uz": ('Kadr maʼlumotnomalarini oʻzgartirish', 'Boʻlimlar, lavozimlar, bayramlar'),
+        "en": ('Edit HR reference data', 'Departments, positions, holidays'),
+    },
+    "monitoring.read": {
+        "uz": (
+            "«Koʻmak» monitoringini koʻrish",
+            "Google Sheets dagi portfel, toʻlovlar, qarzdorlik va qarz oluvchilar",
+        ),
+        "en": (
+            "View Komak monitoring",
+            "Portfolio, payments, arrears and borrowers from Google Sheets",
+        ),
+    },
+    "yangi_avlod.read": {
+        "uz": (
+            "«Yangi avlod» arizalarini koʻrish",
+            "Saytdagi «Bizga qoʻshiling» arizalari: F.I.Sh., telefon, oʻzi va biznesi haqida",
+        ),
+        "en": (
+            "View «Yangi avlod» requests",
+            "«Join us» requests from the website: name, phone, about the person and the business",
+        ),
+    },
+    "yangi_avlod.update": {
+        "uz": ("«Yangi avlod» arizalarini koʻrib chiqish", "Ariza holati va xodim izohi"),
+        "en": ("Process «Yangi avlod» requests", "Request status and staff note"),
+    },
+    "yangi_avlod.delete": {
+        "uz": ("«Yangi avlod» arizalarini oʻchirish", "Arizani oʻchirish (spam, takror)"),
+        "en": ("Delete «Yangi avlod» requests", "Delete a request (spam, duplicate)"),
+    },
+    "vacancies.create": {
+        "uz": (
+            "Boʻsh ish oʻrinlarini yaratish",
+            "Yangi eʼlon: hozir 5 kunga, keyinroq yoki qoralama",
+        ),
+        "en": ("Create vacancies", "New vacancy: now for 5 days, later or as a draft"),
+    },
+    "vacancies.read": {
+        "uz": ("Boʻsh ish oʻrinlarini koʻrish", "Barcha eʼlonlar, qoralama va arxiv bilan"),
+        "en": ("View vacancies", "All vacancies, including drafts and archive"),
+    },
+    "vacancies.update": {
+        "uz": (
+            "Boʻsh ish oʻrinlarini oʻzgartirish",
+            "Matn, shartlar, qayta eʼlon qilish va arxivlash",
+        ),
+        "en": ("Edit vacancies", "Text, conditions, republishing and archiving"),
+    },
+    "vacancies.delete": {
+        "uz": ("Boʻsh ish oʻrinlarini oʻchirish", "Eʼlonni oʻchirish"),
+        "en": ("Delete vacancies", "Delete a vacancy"),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {
@@ -438,6 +588,27 @@ MODULE_I18N: dict[str, dict[str, str]] = {
     Module.ACTS: {"uz": "Mening dalolatnomalarim", "en": "My work reports"},
     Module.ACT_REVIEW: {"uz": "Dalolatnomalarni tekshirish", "en": "Work report review"},
     Module.ACT_SIGNING: {"uz": "Dalolatnomalarni rahbar imzolashi", "en": "Approver signing"},
+    Module.HR_EMPLOYEES: {"uz": "Kadrlar: xodimlar", "en": "HR: employees"},
+    Module.HR_PII: {"uz": "Kadrlar: pasport maʼlumotlari", "en": "HR: passport data"},
+    Module.HR_FILES: {"uz": "Kadrlar: xodim fayllari", "en": "HR: employee files"},
+    Module.HR_DOCUMENTS: {"uz": "Kadrlar: kadr hujjatlari", "en": "HR: HR documents"},
+    Module.HR_TEMPLATES: {"uz": "Kadrlar: hujjat shablonlari", "en": "HR: document templates"},
+    Module.HR_TASKS: {"uz": "Kadrlar: topshiriqlar", "en": "HR: tasks"},
+    Module.HR_ATTENDANCE: {"uz": "Kadrlar: tabel va Verifix", "en": "HR: timesheet and Verifix"},
+    Module.HR_AI: {"uz": "Kadrlar: AI yordamchi", "en": "HR: AI assistant"},
+    Module.HR_SETTINGS: {
+        "uz": "Kadrlar: boʻlimlar, lavozimlar, bayramlar",
+        "en": "HR: departments, positions, holidays",
+    },
+    Module.MONITORING: {
+        "uz": "«Koʻmak» monitoringi (Google Sheets)",
+        "en": "Komak monitoring (Google Sheets)",
+    },
+    Module.YANGI_AVLOD: {
+        "uz": "«Yangi avlod tadbirkorlari» arizalari",
+        "en": "«Yangi avlod tadbirkorlari» requests",
+    },
+    Module.VACANCIES: {"uz": "Saytdagi boʻsh ish oʻrinlari", "en": "Website vacancies"},
 }
 
 ACTION_I18N: dict[str, dict[str, str]] = {
@@ -487,6 +658,35 @@ ROLE_I18N: dict[str, dict[str, tuple[str, str]]] = {
     "CONTRACTOR": {
         "uz": ("Ijrochi", "Shartnoma boʻyicha ijrochi: oʻz shartnomalari va dalolatnomalari"),
         "en": ("Contractor", "Contractor under a contract: own contracts and work reports"),
+    },
+    "HR_MANAGER": {
+        "uz": (
+            "Kadrlar boʻyicha mutaxassis",
+            "Kadrlar: xodimlar, pasport maʼlumotlari, hujjatlar, shablonlar, topshiriqlar, "
+            "tabel, AI",
+        ),
+        "en": (
+            "HR manager",
+            "HR: employees, passport data, documents, templates, tasks, timesheet, AI",
+        ),
+    },
+    "HR_OPERATOR": {
+        "uz": (
+            "Kadrlar operatori",
+            "Xodim maʼlumotlarini kiritish va hujjat tayyorlash, pasport maʼlumotlarisiz",
+        ),
+        "en": ("HR operator", "Enter employee data and generate documents, no passport data"),
+    },
+    "EMPLOYEE": {
+        "uz": (
+            "Xodim",
+            "staff.yoshlarfondi.uz shaxsiy kabineti: oʻz profili, topshiriqlari, hujjatlari, "
+            "tabeli",
+        ),
+        "en": (
+            "Employee",
+            "staff.yoshlarfondi.uz self-service: own profile, tasks, documents, timesheet",
+        ),
     },
     "APPLICANT": {
         "uz": ("Ariza beruvchi", "Faqat oʻz profili va oʻz arizalari"),

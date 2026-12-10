@@ -10,12 +10,21 @@ from src.application.repositories.status_history_rep import StatusHistoryReposit
 from src.auth.repositories.refresh_token_rep import RefreshTokenRepository
 from src.bulletin.repositories.bulletin_rep import BulletinRepository
 from src.faq.repositories.faq_rep import FaqRepository
+from src.hr.repositories.hr_rep import (
+    HrAuditLogRepository,
+    HrDepartmentRepository,
+    HrEmployeeFileRepository,
+    HrEmployeeRepository,
+    HrPositionRepository,
+)
 from src.news.repositories.news_rep import NewsRepository
 from src.product.repositories.product_rep import ProductRepository
 from src.rbac.repositories.permission_rep import PermissionRepository
 from src.rbac.repositories.role_rep import RoleRepository
 from src.registry.repositories.registry_rep import RegistryRepository
 from src.website.repositories.website_rep import WebsiteRepository
+from src.vacancy.repositories.vacancy_rep import VacancyRepository
+from src.yangi_avlod.repositories.join_request_rep import YangiAvlodRepository
 
 
 class DBManager:
@@ -44,9 +53,16 @@ class DBManager:
         self.faq = FaqRepository(self.session)
         self.news = NewsRepository(self.session)
         self.website = WebsiteRepository(self.session)
+        self.yangi_avlod = YangiAvlodRepository(self.session)
+        self.vacancy = VacancyRepository(self.session)
         self.registry = RegistryRepository(self.session)
         self.contract = ContractRepository(self.session)
         self.act = ActRepository(self.session)
+        self.hr_department = HrDepartmentRepository(self.session)
+        self.hr_position = HrPositionRepository(self.session)
+        self.hr_employee = HrEmployeeRepository(self.session)
+        self.hr_file = HrEmployeeFileRepository(self.session)
+        self.hr_audit = HrAuditLogRepository(self.session)
 
         return self
 

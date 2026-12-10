@@ -55,6 +55,7 @@ from src.product.enums import FILE_FIELD_TYPES, FieldType
 from src.product.mappers import product_brief
 from src.product.models.product_model import ProductFieldORM, ProductORM, ru_name
 from src.product.services.product_service import is_available
+from src.yia.repository import YiaApplicationRepository
 
 
 class ApplicationService(ApplicationBaseService):
@@ -110,7 +111,7 @@ class ApplicationService(ApplicationBaseService):
         if applicant is None:
             raise UserNotFoundException()
 
-        # YIA SSO даёт только Ф.И.О. и ПИНФЛ; телефон, паспорт, ИНН, email, пол и дату
+        # YIA SSO даёт только Ф.И.О. и ПИНФЛ; телефон, паспорт, email, пол и дату
         # рождения заявитель дополняет через PATCH /auth/me до создания заявки.
         missing = missing_profile_fields(applicant)
         if missing:
@@ -178,6 +179,9 @@ class ApplicationService(ApplicationBaseService):
 
     async def delete_draft(self, application_id: int, user: CurrentUserDTO) -> None:
         application = await self._get_editable(application_id, user)
+
+        # Последняя версия для YIA Portal (is_deleted=true): заявка удаляется физически.
+        await YiaApplicationRepository(self.db.session).record_tombstone(application.id)
 
         # Файлы черновика удаляются вместе с каталогом заявки.
         await self.photo_storage.delete_application_dir(application.id)

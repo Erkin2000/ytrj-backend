@@ -26,6 +26,14 @@ from src.application.models.status_history_model import StatusHistoryORM
 from src.auth.models.refresh_token_model import RefreshTokenORM
 from src.bulletin.models.bulletin_model import BulletinORM, BulletinSignatureORM
 from src.faq.models.faq_model import FaqORM, FaqTranslationORM
+from src.hr.models.hr_model import (
+    HrAuditLogORM,
+    HrDepartmentORM,
+    HrEmployeeFileORM,
+    HrEmployeeORM,
+    HrEmployeePassportORM,
+    HrPositionORM,
+)
 from src.news.models.news_model import NewsORM, NewsTranslationORM
 from src.product.models.product_model import (
     ProductCategoryORM,
@@ -54,8 +62,17 @@ from src.website.models.website_model import (
     TestimonialORM,
     TestimonialTranslationORM,
 )
+from src.vacancy.models.vacancy_model import VacancyORM, VacancyTranslationORM
+from src.yangi_avlod.models.join_request_model import YangiAvlodRequestORM
+from src.yia.models import YiaApiKeyORM, YiaApplicationTombstoneORM, YiaPushQueueORM
 
 __all__ = [
+    "HrAuditLogORM",
+    "HrDepartmentORM",
+    "HrEmployeeFileORM",
+    "HrEmployeeORM",
+    "HrEmployeePassportORM",
+    "HrPositionORM",
     "ActAttachmentORM",
     "ActEventORM",
     "ActItemORM",
@@ -106,4 +123,10 @@ __all__ = [
     "RegistryProgramORM",
     "RegistryProgramTranslationORM",
     "RegistryProjectORM",
+    "VacancyORM",
+    "VacancyTranslationORM",
+    "YangiAvlodRequestORM",
+    "YiaApiKeyORM",
+    "YiaApplicationTombstoneORM",
+    "YiaPushQueueORM",
 ]

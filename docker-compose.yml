@@ -83,10 +83,19 @@ services:
       SSO_STATE_TTL_SECONDS: ${SSO_STATE_TTL_SECONDS:-600}
 
       SCORING_MODE: ${SCORING_MODE:-auto_pass}
+
+      # Мониторинг «Кўмак»: ключ сервисного аккаунта Google монтируется только для чтения.
+      GOOGLE_SA_KEY_PATH: /app/secrets/google-sa.json
+      MONITORING_CACHE_SECONDS: ${MONITORING_CACHE_SECONDS:-600}
     ports:
-      - "${API_PORT:-8888}:8000"
+      # Только localhost: снаружи API доступен лишь через nginx. Иначе можно обойти nginx
+      # и подделать X-Real-IP / X-Forwarded-For (IP allowlist интеграции YIA).
+      - "127.0.0.1:${API_PORT:-8888}:8000"
     volumes:
       - media_data:/app/media
+      # Файл должен быть читаем для uid 999 (пользователь app в контейнере): chmod 644;
+      # каталог secrets/ на хосте — 700, чтобы другие пользователи хоста его не видели.
+      - ./secrets/google-sa.json:/app/secrets/google-sa.json:ro
 
 volumes:
   pg_data:

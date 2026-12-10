@@ -30,12 +30,18 @@ from src.common.swagger.i18n import DESCRIPTION_UZ, translate_openapi
 from src.common.swagger.openapi import restore_nulls
 from src.config import settings
 from src.faq.apis import faq_api
+from src.hr.apis import hr_api
+from src.monitoring.apis import monitoring_api
 from src.news.apis import news_api
 from src.news.telegram.poller import telegram_poller
 from src.product.apis import fund_category_api, fund_product_api, product_api
 from src.rbac.apis import permission_api, role_api
 from src.registry.apis import public_analytics_api, registry_api
 from src.website.apis import website_api
+from src.vacancy.apis import vacancy_api
+from src.yangi_avlod.apis import yangi_avlod_api
+from src.yia.apis import yia_api
+from src.yia.push import yia_push_worker
 
 DESCRIPTION = """
 Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
@@ -50,8 +56,10 @@ Backend платформы финансирования **Jamg'arma** (YTRJ-EP).
 - **bulletin** — бюллетени Совета: отправка членам Совета, подпись ЭЦП (E-IMZO), проверка по QR.
 - **faq** — вопросы и ответы для сайта; ведёт отдел маркетинга (роль MARKETING).
 - **news** — новости сайта с фото: публикация сразу или в выбранное время; ведёт маркетинг.
+- **vacancy** — вакансии на сайте: 5 дней после публикации, затем архив; ведут маркетинг и кадры.
 - **website** — события, «О нас», члены Совета, руководство, контакты (телефон, email) и отзывы на сайте; ведёт маркетинг.
 - **act** — договоры исполнителей и акты выполненных работ: подпись E-IMZO исполнителя и руководителя, проверка по QR.
+- **hr** — кадры: отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал просмотров), файлы.
 
 Все ответы имеют единый формат `{"success": bool, "message": str, "data": ...}`.
 Авторизация: заголовок `Authorization: Bearer <access_token>`.
@@ -120,6 +128,11 @@ TAGS_METADATA = [
         "name": "FAQ: управление (маркетинг)",
         "description": "Ведение вопросов и ответов отделом маркетинга (права faq.*).",
     },
+    {"name": "Вакансии: сайт", "description": "Активные вакансии (5 дней) и архив для сайта."},
+    {
+        "name": "Вакансии: управление",
+        "description": "Вакансии Фонда: черновик, отложенная, на сайте 5 дней, архив (права vacancies.*).",
+    },
     {"name": "Новости: сайт", "description": "Опубликованные новости для сайта."},
     {
         "name": "Новости: управление (маркетинг)",
@@ -163,13 +176,28 @@ TAGS_METADATA = [
         "name": "Отзывы: управление (маркетинг)",
         "description": "Отзывы: фото, Ф.И.О. и текст на трёх языках, порядок, показ (права testimonials.*).",
     },
+    {
+        "name": "Кадры (HR)",
+        "description": (
+            "Отделы, должности, сотрудники (штат и ГПД), портфолио, паспорт (шифрование, журнал "
+            "просмотров), файлы сотрудников (права hr_*)."
+        ),
+    },
+    {
+        "name": "Мониторинг «Кўмак»",
+        "description": (
+            "Портфель, оплаты, просрочка, статусы мониторинга и заёмщики проекта «Кўмак» из "
+            "Google Sheets (право monitoring.read)."
+        ),
+    },
 ]
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Фоновая отправка отложенных бюллетеней в дату отправки и опрос Telegram-канала.
-    async with bulletin_scheduler(), telegram_poller():
+    # Фоновая отправка отложенных бюллетеней в дату отправки, опрос Telegram-канала
+    # и очередь push заявок в YIA Portal.
+    async with bulletin_scheduler(), telegram_poller(), yia_push_worker():
         yield
 
 
@@ -290,6 +318,14 @@ app.include_router(contract_api.my_router, prefix=API_PREFIX)
 app.include_router(my_act_api.router, prefix=API_PREFIX)
 app.include_router(fund_act_api.router, prefix=API_PREFIX)
 app.include_router(act_verify_api.api_router, prefix=API_PREFIX)
+app.include_router(hr_api.router, prefix=API_PREFIX)
+app.include_router(monitoring_api.router, prefix=API_PREFIX)
+app.include_router(yangi_avlod_api.public_router, prefix=API_PREFIX)
+app.include_router(yangi_avlod_api.router, prefix=API_PREFIX)
+app.include_router(vacancy_api.public_router, prefix=API_PREFIX)
+app.include_router(vacancy_api.router, prefix=API_PREFIX)
+# YIA Portal: list заявок и их файлы по ключу портала (не в /docs, см. YIA_ARIZALAR_API.md).
+yia_api.register(app)
 
 # Веб-страницы входа через YIA Portal (вне /api/v1, без OpenAPI)
 app.include_router(sso_web_api.router)

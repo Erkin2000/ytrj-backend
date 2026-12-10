@@ -13,8 +13,10 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 # Модели должны быть импортированы, чтобы попасть в Base.metadata (autogenerate).
 import src.act.models.act_model  # noqa: E402, F401
+import src.hr.models.hr_model  # noqa: E402, F401
 import src.registry.models.registry_model  # noqa: E402, F401
 import src.website.models.website_model  # noqa: E402, F401
+import src.yia.models  # noqa: E402, F401
 from src.account.models.user_model import UserORM  # noqa: E402, F401
 from src.account.models.user_permission_model import UserPermissionORM  # noqa: E402, F401
 from src.application.models.answer_model import ApplicationFieldValueORM  # noqa: E402, F401

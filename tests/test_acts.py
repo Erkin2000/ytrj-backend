@@ -475,3 +475,95 @@ def test_attachment_rules(team):
     r = c.delete(f"{MY}/{aid}/attachments/{ids[0]}", headers=team.contractor)
     assert [a["id"] for a in data(r)["attachments"]] == [ids[1]]
     assert date.fromisoformat(act["period_from"]) == date(2026, 10, 1)
+
+
+# ---------- новый исполнитель с договором (.docx по шаблону) ----------
+
+
+def test_onboard_contractor_and_contract_docx(api, team):
+    from src.act.contract_docx import parse_contract_docx
+
+    pinfl = api.fresh_pinfl()
+    payload = {
+        "full_name": "Karimova Dilnoza Rustam qizi",
+        "gender": "FEMALE",
+        "pinfl": pinfl,
+        "passport": "ab 1234567",
+        "passport_issued_by": "Chilonzor tuman IIB",
+        "passport_issued_on": "2020-05-07",
+        "address": "Toshkent shahar, Chilonzor tumani, Bunyodkor ko‘chasi 5-uy",
+        "phone": "+998901234567",
+        "position": "Frontend",
+        "number": f"TEST-{api.username()}",
+        "signed_on": "2026-10-01",
+        "subject": "Jamg‘arma mobil ilovasini ishlab chiqish",
+        "start_date": "2026-10-01",
+        "end_date": "2026-12-31",
+        "amount": "12500000",
+        "approver_id": team.approver_me["id"],
+        "tasks": [{"work": "Ilova dizaynini tayyorlash.", "deadline": "Oktabr oyi davomida"}],
+    }
+    r = team.c.post(f"{CONTRACTS}/onboard", headers=api.superadmin, json=payload)
+    assert r.status_code == 201, r.text
+    result = data(r)
+    contract = result["contract"]
+    team.contract_ids.append(contract["id"])
+    api.remember_user(result["user_id"])
+    try:
+        assert result["user_created"] and result["employee_created"]
+        assert contract["contractor_name"] == "Karimova Dilnoza"
+        assert contract["tasks"] == payload["tasks"]
+
+        # Тот же ПИНФЛ: учётка и карточка переиспользуются, договор — новый.
+        again = {**payload, "number": f"TEST-{api.username()}"}
+        r = team.c.post(f"{CONTRACTS}/onboard", headers=api.superadmin, json=again)
+        assert r.status_code == 201, r.text
+        second = data(r)
+        team.contract_ids.append(second["contract"]["id"])
+        assert (second["user_id"], second["employee_id"]) == (
+            result["user_id"],
+            result["employee_id"],
+        )
+        assert not second["user_created"] and not second["employee_created"]
+
+        # ПИНФЛ сотрудника Фонда исполнителем не станет.
+        staff = {**payload, "pinfl": team.approver_me["pinfl"], "number": f"TEST-{api.username()}"}
+        r = team.c.post(f"{CONTRACTS}/onboard", headers=api.superadmin, json=staff)
+        assert r.status_code == 409 and r.json()["code"] == "contractor_pinfl_staff", r.text
+
+        r = team.c.get(f"{CONTRACTS}/{contract['id']}/docx", headers=api.superadmin)
+        assert r.status_code == 200, r.text
+        parsed = parse_contract_docx(r.content)
+        assert (parsed.pinfl, parsed.passport, parsed.full_name) == (
+            pinfl,
+            "AB1234567",
+            payload["full_name"],
+        )
+
+        r = team.c.post(
+            f"{CONTRACTS}/parse-docx",
+            headers=api.superadmin,
+            files={"file": ("c.docx", r.content, "application/octet-stream")},
+        )
+        assert r.status_code == 200, r.text
+        found = data(r)
+        assert found["missing"] == [] and found["existing_user_id"] == result["user_id"]
+
+        r = team.c.post(
+            f"{CONTRACTS}/parse-docx",
+            headers=api.superadmin,
+            files={"file": ("x.docx", b"not a docx", "application/octet-stream")},
+        )
+        assert r.status_code == 400 and r.json()["code"] == "contract_docx_invalid", r.text
+
+        # Исполнитель не заводит других исполнителей.
+        r = team.c.post(f"{CONTRACTS}/onboard", headers=team.contractor, json=again)
+        assert r.status_code == 403, r.text
+    finally:
+
+        async def run(session):
+            await session.execute(
+                text("DELETE FROM hr_employees WHERE id = :id"), {"id": result["employee_id"]}
+            )
+
+        db_run(run)

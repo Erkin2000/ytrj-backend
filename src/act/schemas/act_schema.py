@@ -3,8 +3,10 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import UploadFile
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from src.account.models.user_model import Gender
+from src.account.schemas.user_schema import PhoneStr, PinflStr
 from src.act.enums import (
     ActEventType,
     ActSignerRole,
@@ -25,11 +27,25 @@ UrlStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)
 TitleStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 CodeStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=512)]
 
+DEADLINE_MAX = 255
+DeadlineStr = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=DEADLINE_MAX)
+]
+
 DEFAULT_APPROVER_TITLE = "ijrochi direktori"
 DEFAULT_APPENDIX_TITLE = "Ilova: bajarilgan ishlarni tasdiqlovchi skrinshotlar"
 
 
 # ---------- договоры: запросы ----------
+
+
+class ContractTaskDTO(BaseModel):
+    """Строка приложения к договору: задача исполнителя и срок её выполнения."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    work: TextStr = Field(description="Ishlar (xizmatlar).")
+    deadline: DeadlineStr = Field(description="Bajarish muddati: «Har oy yakunida».")
 
 
 class ContractCreateDTO(BaseModel):
@@ -61,6 +77,9 @@ class ContractCreateDTO(BaseModel):
     approver_title: NameStr = Field(
         default=DEFAULT_APPROVER_TITLE, description="Должность руководителя в акте."
     )
+    tasks: list[ContractTaskDTO] = Field(
+        default_factory=list, max_length=50, description="Приложение к договору."
+    )
 
 
 class ContractUpdateDTO(BaseModel):
@@ -81,6 +100,7 @@ class ContractUpdateDTO(BaseModel):
     approver_id: int | None = None
     approver_name: NameStr | None = None
     approver_title: NameStr | None = None
+    tasks: list[ContractTaskDTO] | None = Field(default=None, max_length=50)
     status: ContractStatus | None = Field(
         default=None, description="CLOSED — новых актов по договору нет."
     )
@@ -90,6 +110,78 @@ class ContractFilterDTO(BaseModel):
     status: ContractStatus | None = None
     contractor_id: int | None = None
     search: str | None = Field(default=None, description="Номер договора или исполнитель.")
+
+
+# ---------- новый исполнитель с договором ----------
+
+AddressStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+PassportSeriesStr = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}\d{7}$")]
+
+
+class ContractOnboardDTO(BaseModel):
+    """Исполнитель (учётка с ролью CONTRACTOR, карточка ФХШ в кадрах с паспортом) и договор
+    с ним — одним запросом. Учётка и карточка с тем же ПИНФЛ переиспользуются."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: NameStr = Field(
+        description="Ф.И.О. полностью, как в договоре: «Ahmadjonov Ziyodbek Murodjon o‘g‘li»."
+    )
+    gender: Gender | None = None
+    pinfl: PinflStr = Field(description="JSHSHIR.")
+    passport: PassportSeriesStr = Field(description="Серия и номер: «AE6740878».")
+    passport_issued_by: NameStr = Field(description="Кем выдан: «Asaka tuman IIB».")
+    passport_issued_on: date
+    address: AddressStr
+    phone: PhoneStr
+    position: NameStr | None = Field(default=None, description="Роль в проекте (PM, Frontend…).")
+
+    number: NumberStr
+    signed_on: date
+    subject: TextStr = Field(description="Предмет (п. 1.1) без слова «vazifasini».")
+    start_date: date
+    end_date: date
+    amount: Decimal = Field(ge=0, description="Сумма договора, сўм.")
+    approver_id: int
+    approver_title: NameStr = DEFAULT_APPROVER_TITLE
+    tasks: list[ContractTaskDTO] = Field(min_length=1, max_length=50)
+
+    @field_validator("passport", mode="before")
+    @classmethod
+    def _passport(cls, value: object) -> object:
+        return value.replace(" ", "").upper() if isinstance(value, str) else value
+
+
+class ParsedTaskDTO(BaseModel):
+    work: str
+    deadline: str
+
+
+class ContractDocxParsedDTO(BaseModel):
+    """Что удалось достать из загруженного договора; `missing` — поля, которых в нём нет."""
+
+    full_name: str | None = None
+    gender: Gender | None = None
+    pinfl: str | None = None
+    passport: str | None = None
+    passport_issued_by: str | None = None
+    passport_issued_on: date | None = None
+    address: str | None = None
+    phone: str | None = None
+    number: str | None = None
+    signed_on: date | None = None
+    subject: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    amount: Decimal | None = None
+    tasks: list[ParsedTaskDTO] = []
+    missing: list[str] = []
+    existing_user_id: int | None = Field(
+        default=None, description="Учётка с этим ПИНФЛ уже есть: её и привяжут."
+    )
+    existing_employee_id: int | None = Field(
+        default=None, description="Карточка в кадрах с этим ПИНФЛ уже есть: её и обновят."
+    )
 
 
 # ---------- акты: запросы ----------
@@ -223,8 +315,17 @@ class ContractDTO(BaseModel):
     approver_name: str
     approver_title: str
     status: ContractStatus
+    tasks: list[ContractTaskDTO] = []
     acts_count: int = 0
     created_at: datetime
+
+
+class ContractOnboardResultDTO(BaseModel):
+    contract: ContractDTO
+    user_id: int
+    user_created: bool
+    employee_id: int
+    employee_created: bool
 
 
 class ActItemDTO(BaseModel):

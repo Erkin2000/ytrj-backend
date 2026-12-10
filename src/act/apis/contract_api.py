@@ -1,11 +1,19 @@
 """Договоры исполнителей: ведёт Фонд; исполнитель видит свои (`/my/contracts`)."""
 
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi.responses import Response
 
 from src.act.apis.examples import CONTRACT, PEOPLE
-from src.act.schemas.act_schema import ContractCreateDTO, ContractFilterDTO, ContractUpdateDTO
+from src.act.schemas.act_schema import (
+    ContractCreateDTO,
+    ContractFilterDTO,
+    ContractOnboardDTO,
+    ContractUpdateDTO,
+)
+from src.act.services.contract_onboarding_service import DOCX_TYPE, ContractOnboardingService
 from src.act.services.contract_service import ContractService
 from src.common.dependencies import (
     CurrentUserDep,
@@ -18,9 +26,12 @@ from src.common.responses.exceptions import (
     ContractApproverException,
     ContractContractorException,
     ContractDatesException,
+    ContractDocxInvalidException,
     ContractInUseException,
     ContractNotFoundException,
     ContractNumberTakenException,
+    ContractorPinflStaffException,
+    HrEncryptionNotConfiguredException,
 )
 from src.common.responses.response import ResponseBuilder
 from src.common.swagger.responses import (
@@ -37,6 +48,16 @@ my_router = APIRouter(prefix="/my/contracts", tags=["Мои акты выпол�
 
 FilterDep = Annotated[ContractFilterDTO, Depends()]
 NOT_FOUND = {404: error_examples(ContractNotFoundException)}
+ONBOARD_PERMISSIONS = [
+    Depends(require_permission(Module.CONTRACTS, Action.CREATE)),
+    Depends(require_permission(Module.HR_EMPLOYEES, Action.CREATE)),
+    Depends(require_permission(Module.HR_PII, Action.UPDATE)),
+]
+DOCX_RESPONSE = {200: {"content": {DOCX_TYPE: {}}, "description": ".docx"}}
+
+
+def client_ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
 
 
 @router.get(
@@ -86,6 +107,72 @@ async def get_people(db: DBDep):
 async def create_contract(data: ContractCreateDTO, db: DBDep, user: CurrentUserDep):
     result = await ContractService(db).create(data, user)
     return ResponseBuilder.success(data=result, message="Contract created.", status_code=201)
+
+
+@router.post(
+    "/parse-docx",
+    summary="Разобрать готовый договор (.docx): поля исполнителя и договора для проверки",
+    description=(
+        "Файл, заполненный по шаблону договора ГПД Фонда. Ничего не сохраняет: возвращает "
+        "найденные поля, `missing` — чего в файле нет, и есть ли уже учётка или карточка "
+        "в кадрах с этим ПИНФЛ."
+    ),
+    dependencies=ONBOARD_PERMISSIONS,
+    responses={**COMMON_ERRORS, 400: error_examples(ContractDocxInvalidException)},
+)
+async def parse_contract_docx(db: DBDep, file: Annotated[UploadFile, File()]):
+    data = await ContractOnboardingService(db).parse(file)
+    return ResponseBuilder.success(data=data, message="Contract parsed.")
+
+
+@router.post(
+    "/onboard",
+    status_code=201,
+    summary="Новый исполнитель с договором: учётка, карточка ФХШ с паспортом и договор",
+    description=(
+        "Учётка (роль CONTRACTOR, вход через YIA Portal по ПИНФЛ) и карточка в кадрах с тем же "
+        "ПИНФЛ переиспользуются. Задачи (`tasks`) — таблица приложения к договору."
+    ),
+    dependencies=ONBOARD_PERMISSIONS,
+    responses={
+        **COMMON_ERRORS,
+        400: error_examples(ContractDatesException, ContractApproverException),
+        409: error_examples(ContractNumberTakenException, ContractorPinflStaffException),
+    },
+)
+async def onboard_contractor(
+    data: ContractOnboardDTO, db: DBDep, user: CurrentUserDep, request: Request
+):
+    result = await ContractOnboardingService(db).onboard(data, user, client_ip(request))
+    return ResponseBuilder.success(data=result, message="Contract created.", status_code=201)
+
+
+@router.get(
+    "/{contract_id}/docx",
+    summary="Договор в .docx по шаблону Фонда",
+    description="Паспортные данные берутся из карточки исполнителя в кадрах (просмотр пишется в журнал).",
+    response_class=Response,
+    dependencies=[
+        Depends(require_permission(Module.CONTRACTS, Action.READ)),
+        Depends(require_permission(Module.HR_PII, Action.READ)),
+    ],
+    responses={
+        **DOCX_RESPONSE,
+        **READ_ERRORS,
+        **NOT_FOUND,
+        500: error_examples(HrEncryptionNotConfiguredException),
+    },
+)
+async def get_contract_docx(contract_id: int, db: DBDep, user: CurrentUserDep, request: Request):
+    content, name = await ContractOnboardingService(db).docx(contract_id, user, client_ip(request))
+    return Response(
+        content,
+        media_type=DOCX_TYPE,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get(
