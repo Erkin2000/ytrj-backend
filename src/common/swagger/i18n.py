@@ -885,6 +885,21 @@ ACT_UZ: dict[str, str] = {
     "Чего не хватает для отправки": "Yuborish uchun nima yetishmaydi",
     "Черновики исполнителей не показываются. Руководитель без права act_review.read видит только акты по договорам, где он подписывает (`mine=true`).": "Ijrochilar qoralamalari koʻrsatilmaydi. act_review.read huquqi boʻlmagan rahbar faqat oʻzi imzolaydigan shartnomalar dalolatnomalarini koʻradi (`mine=true`).",
     "Что исправить: увидит исполнитель.": "Nimani tuzatish kerak: ijrochi koʻradi.",
+    # договор из .docx, онбординг исполнителя, задачи приложения
+    'Разобрать готовый договор (.docx): поля исполнителя и договора для проверки': 'Tayyor shartnomani (.docx) tahlil qilish: tekshirish uchun ijrochi va shartnoma maydonlari',
+    'Файл, заполненный по шаблону договора ГПД Фонда. Ничего не сохраняет: возвращает найденные поля, `missing` — чего в файле нет, и есть ли уже учётка или карточка в кадрах с этим ПИНФЛ.': 'Jamgʻarmaning FHSH shartnomasi shabloni boʻyicha toʻldirilgan fayl. Hech narsa saqlanmaydi: topilgan maydonlar, `missing` — faylda nima yoʻqligi va shu JShShIR bilan hisob yoki kadrlar kartochkasi allaqachon bormi, qaytariladi.',
+    'Новый исполнитель с договором: учётка, карточка ФХШ с паспортом и договор': 'Shartnomali yangi ijrochi: hisob, pasportli FHSH kartochkasi va shartnoma',
+    'Учётка (роль CONTRACTOR, вход через YIA Portal по ПИНФЛ) и карточка в кадрах с тем же ПИНФЛ переиспользуются. Задачи (`tasks`) — таблица приложения к договору.': 'Hisob (CONTRACTOR roli, YIA Portal orqali JShShIR boʻyicha kirish) va shu JShShIR bilan kadrlardagi kartochka qayta ishlatiladi. Vazifalar (`tasks`) — shartnoma ilovasining jadvali.',
+    'Договор в .docx по шаблону Фонда': 'Jamgʻarma shabloni boʻyicha .docx shartnoma',
+    'Паспортные данные берутся из карточки исполнителя в кадрах (просмотр пишется в журнал).': 'Pasport maʼlumotlari kadrlardagi ijrochi kartochkasidan olinadi (koʻrish jurnalga yoziladi).',
+    'Приложение к договору.': 'Shartnoma ilovasi.',
+    'Ф.И.О. полностью, как в договоре: «Ahmadjonov Ziyodbek Murodjon o‘g‘li».': 'Toʻliq F.I.Sh., shartnomadagidek: «Ahmadjonov Ziyodbek Murodjon o‘g‘li».',
+    'Серия и номер: «AE6740878».': 'Seriya va raqam: «AE6740878».',
+    'Кем выдан: «Asaka tuman IIB».': 'Kim tomonidan berilgan: «Asaka tuman IIB».',
+    'Предмет (п. 1.1) без слова «vazifasini».': 'Predmet (1.1-band) «vazifasini» soʻzisiz.',
+    'Исполнитель (учётка с ролью CONTRACTOR, карточка ФХШ в кадрах с паспортом) и договор\nс ним — одним запросом. Учётка и карточка с тем же ПИНФЛ переиспользуются.': 'Ijrochi (CONTRACTOR rolidagi hisob, kadrlardagi pasportli FHSH kartochkasi) va u bilan shartnoma —\nbitta soʻrovda. Shu JShShIR bilan hisob va kartochka qayta ishlatiladi.',
+    'Строка приложения к договору: задача исполнителя и срок её выполнения.': 'Shartnoma ilovasi qatori: ijrochi vazifasi va uni bajarish muddati.',
+    'Маълумоти одной строкой → запись объективки.': 'Maʼlumoti bitta qatorda → obyektivka yozuvi.',
 }
 
 HR_UZ: dict[str, str] = {
