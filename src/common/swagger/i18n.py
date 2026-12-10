@@ -1256,6 +1256,7 @@ TASKS_UZ: dict[str, str] = {
     "Что мешает.": "Nima xalaqit bermoqda.",
     "Что сделано за день.": "Kun davomida nima qilindi.",
     "Что сделано, где результат.": "Nima qilindi, natija qayerda.",
+    "Активные сотрудники с активной карточкой в кадрах (тестовые учётки без карточки не попадают), по отделам; до 300.": "Kadrlarda faol kartochkasi boʻlgan faol xodimlar (kartochkasiz test hisoblari kirmaydi), boʻlimlar boʻyicha; 300 tagacha.",
 }
 UZ.update(TASKS_UZ)
 
