@@ -72,7 +72,7 @@ docker compose up -d --build
 
 - API / Scalar docs: http://localhost:8888/docs
 - Админ-панель: http://localhost:8888/admin — `admin` / `admin12345`
-- PostgreSQL с хоста: `localhost:5555` (`DB_PORT_HOST`), чтобы не конфликтовать с локальным Postgres
+- PostgreSQL с хоста: `localhost:5555` (`DB_PORT_HOST`), чтобы не конфликтовать с локальным Postgres; порт открыт только на localhost, с другой машины — через SSH-туннель `ssh -L 5555:127.0.0.1:5555 <user>@<server>`
 
 Значения берутся из `.env` в корне (если есть), иначе из дефолтов в `docker-compose.yml`.
 `DB_HOST` внутри compose всегда `db`. Медиа-файлы — в volume `media_data`, данные БД — в `pg_data`.
