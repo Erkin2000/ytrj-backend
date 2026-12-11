@@ -27,6 +27,13 @@ ADMIN_PASSWORD = os.getenv("TEST_ADMIN_PASSWORD", "admin12345")
 TEST_PINFL_PREFIX = "99999"
 
 
+def valid_pinfl(first13: str) -> str:
+    """13 цифр + контрольная: такой ПИНФЛ проходит проверку при вводе."""
+    from src.common.validators import pinfl_check_digit
+
+    return first13 + str(pinfl_check_digit(first13))
+
+
 _Session = async_sessionmaker(create_async_engine(settings.DB_URL, poolclass=NullPool))
 
 
@@ -142,8 +149,9 @@ class Api:
 
     @staticmethod
     def fresh_pinfl() -> str:
+        """Тестовый ПИНФЛ (префикс 99999) с верной контрольной цифрой."""
         while True:
-            pinfl = TEST_PINFL_PREFIX + "".join(random.choices("0123456789", k=9))
+            pinfl = valid_pinfl(TEST_PINFL_PREFIX + "".join(random.choices("0123456789", k=8)))
             if db_scalar(select(UserORM.id).where(UserORM.pinfl == pinfl)) is None:
                 return pinfl
 

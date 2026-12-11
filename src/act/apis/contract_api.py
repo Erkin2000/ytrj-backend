@@ -6,6 +6,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import Response
 
+from src.account.services.identity_match_service import IdentityMatchService
 from src.act.apis.examples import CONTRACT, PEOPLE
 from src.act.schemas.act_schema import (
     ContractCreateDTO,
@@ -123,6 +124,29 @@ async def create_contract(data: ContractCreateDTO, db: DBDep, user: CurrentUserD
 async def parse_contract_docx(db: DBDep, file: Annotated[UploadFile, File()]):
     data = await ContractOnboardingService(db).parse(file)
     return ResponseBuilder.success(data=data, message="Contract parsed.")
+
+
+@router.get(
+    "/onboard/similar",
+    summary="Похожие учётки перед регистрацией исполнителя",
+    description=(
+        "Учётки, которые могут принадлежать тому же человеку: тот же или близкий ПИНФЛ, та же "
+        "фамилия и имя, тот же телефон. `strong` — почти наверняка тот же человек: тогда "
+        "регистрация без `existing_user_id` или `confirm_new` вернёт 409."
+    ),
+    dependencies=ONBOARD_PERMISSIONS,
+    responses=COMMON_ERRORS,
+)
+async def similar_contractors(
+    db: DBDep,
+    pinfl: str | None = None,
+    full_name: str | None = None,
+    phone: str | None = None,
+):
+    data = await IdentityMatchService(db).find_similar(
+        pinfl=pinfl, full_name=full_name, phone=phone
+    )
+    return ResponseBuilder.success(data=data, message="Similar users retrieved.")
 
 
 @router.post(

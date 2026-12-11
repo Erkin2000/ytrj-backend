@@ -140,10 +140,12 @@ class ContractService(BaseService):
             values["number"], contract.id
         ):
             raise ContractNumberTakenException()
-        if "contractor_id" in values:
+        # Сторону проверяем, только если её меняют: форма присылает её всегда, и иначе договор
+        # с заблокированным или сменившим роль исполнителем нельзя было бы даже закрыть.
+        if "contractor_id" in values and values["contractor_id"] != contract.contractor_id:
             contractor = await self._contractor(values["contractor_id"])
             values.setdefault("contractor_name", display_name(contractor.full_name))
-        if "approver_id" in values:
+        if "approver_id" in values and values["approver_id"] != contract.approver_id:
             approver = await self._approver(values["approver_id"])
             values.setdefault("approver_name", display_name(approver.full_name))
 

@@ -37,6 +37,7 @@ class UserDTO(BaseModel):
     id: int
     username: str
     full_name: str | None = None
+    pinfl: str | None = None
     phone: str | None = None
     email: str | None = None
     status: UserStatus
@@ -53,7 +54,6 @@ class UserDTO(BaseModel):
 
 class UserDetailDTO(UserDTO):
     passport_number: str | None = None
-    pinfl: str | None = None
     inn: str | None = None
     gender: Gender | None = None
     date_of_birth: date | None = None

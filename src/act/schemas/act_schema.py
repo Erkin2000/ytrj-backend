@@ -6,6 +6,7 @@ from fastapi import UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from src.account.models.user_model import Gender
+from src.account.schemas.identity_schema import SimilarUserDTO
 from src.account.schemas.user_schema import PhoneStr, PinflStr
 from src.act.enums import (
     ActEventType,
@@ -146,6 +147,21 @@ class ContractOnboardDTO(BaseModel):
     approver_id: int
     approver_title: NameStr = DEFAULT_APPROVER_TITLE
     tasks: list[ContractTaskDTO] = Field(min_length=1, max_length=50)
+    existing_user_id: int | None = Field(
+        default=None,
+        description=(
+            "Оформить на эту учётку (из `possible_duplicates`): договор и карточка привязываются "
+            "к ней, ПИНФЛ карточки — как у учётки. Так опечатка в ПИНФЛ договора не создаёт "
+            "вторую учётку."
+        ),
+    )
+    confirm_new: bool = Field(
+        default=False,
+        description=(
+            "Похожая учётка найдена, но это другой человек: всё равно создать новую. "
+            "Без флага при сильном совпадении — 409 `contractor_possible_duplicate`."
+        ),
+    )
 
     @field_validator("passport", mode="before")
     @classmethod
@@ -182,6 +198,16 @@ class ContractDocxParsedDTO(BaseModel):
     )
     existing_employee_id: int | None = Field(
         default=None, description="Карточка в кадрах с этим ПИНФЛ уже есть: её и обновят."
+    )
+    pinfl_valid: bool | None = Field(
+        default=None, description="Контрольная цифра ПИНФЛ сходится; false — опечатка в договоре."
+    )
+    possible_duplicates: list[SimilarUserDTO] = Field(
+        default=[],
+        description=(
+            "Учётки, похожие на этого человека (близкий ПИНФЛ, та же фамилия и имя, "
+            "тот же телефон), если учётки с точно таким ПИНФЛ нет."
+        ),
     )
 
 

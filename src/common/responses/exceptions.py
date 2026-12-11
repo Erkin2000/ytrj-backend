@@ -743,8 +743,30 @@ class ContractDocxInvalidException(BadRequestException):
     field = "file"
 
 
+class UserMergeBlockedException(ConflictException):
+    message = "The accounts cannot be merged"
+
+
+class PinflChecksumException(BadRequestException):
+    message = "The PINFL has a typo: its check digit does not match. Check it against the passport"
+    field = "pinfl"
+
+
 class ContractorPinflStaffException(ConflictException):
     message = "This PINFL belongs to a staff account, not to a contractor"
+    field = "pinfl"
+
+
+class ContractorPinflApplicantException(ConflictException):
+    message = "This PINFL belongs to an applicant account: an applicant cannot also be a contractor"
+    field = "pinfl"
+
+
+class ContractorPossibleDuplicateException(ConflictException):
+    message = (
+        "An account that looks like the same person already exists: attach the contract to it "
+        "or confirm that this is a different person"
+    )
     field = "pinfl"
 
 
@@ -849,6 +871,19 @@ class HrEmployeePinflTakenException(ConflictException):
 class HrEmployeeUserTakenException(ConflictException):
     message = "This user account is already linked to another employee"
     field = "user_id"
+
+
+class HrContractOwnerMismatchException(ConflictException):
+    message = "The contract belongs to another user account than the employee's account"
+    field = "contract_id"
+
+
+class HrRoleActiveContractException(ConflictException):
+    message = (
+        "The account is the contractor on an active contract: with another role the person "
+        "loses access to their work reports. Pass force=true to change the role anyway"
+    )
+    field = "role_id"
 
 
 class HrEmployeeUserNotFoundException(NotFoundException):

@@ -164,6 +164,10 @@ class ContractShortDTO(BaseModel):
     start_date: date
     end_date: date
     status: str
+    contractor_id: int | None = Field(
+        default=None,
+        description="Учётка исполнителя по договору: должна совпадать с `user_id` карточки.",
+    )
 
 
 class EmployeeDTO(EmployeeListItemDTO):
@@ -339,3 +343,10 @@ class EmployeeRoleAssignDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     role_id: int | None = Field(description="Роль на платформе; `null` — отозвать роль.")
+    force: bool = Field(
+        default=False,
+        description=(
+            "Сменить роль исполнителя с действующим договором (он потеряет доступ к своим "
+            "актам). Без флага — 409 `hr_role_active_contract`."
+        ),
+    )

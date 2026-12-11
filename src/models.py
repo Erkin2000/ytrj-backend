@@ -2,6 +2,7 @@
 только часть моделей (CLI, Alembic, скрипты), чтобы relationship() по
 строковым именам находили классы в реестре SQLAlchemy."""
 
+from src.account.models.user_audit_model import UserAuditLogORM
 from src.account.models.user_model import UserORM
 from src.account.models.user_permission_model import UserPermissionORM
 from src.act.models.act_model import (
@@ -113,6 +114,7 @@ __all__ = [
     "ActSignatureORM",
     "ActSigningSettingsORM",
     "ContractORM",
+    "UserAuditLogORM",
     "UserORM",
     "UserPermissionORM",
     "ApplicationORM",
