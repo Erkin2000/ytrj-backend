@@ -4,7 +4,7 @@
 Просрочка не хранится: срок прошёл, а задача не DONE/CANCELLED.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -21,6 +21,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
 )
@@ -85,6 +86,8 @@ class TaskORM(TimestampMixin, Base):
 
     start_date: Mapped[date | None] = mapped_column(Date)
     due_date: Mapped[date | None] = mapped_column(Date, index=True)
+    # Время срока по Ташкенту; нет — срок до конца дня due_date.
+    due_time: Mapped[time | None] = mapped_column(Time)
     progress: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
     # Порядок карточки в колонке доски (меньше — выше).
     position: Mapped[float] = mapped_column(Float, nullable=False, default=0)
@@ -107,6 +110,12 @@ class TaskORM(TimestampMixin, Base):
     review_outcome: Mapped[str | None] = mapped_column(String(20))
     # Сколько баллов снято с оценки при приёмке (за возвраты и «не выполнено»).
     score_penalty: Mapped[int | None] = mapped_column(SmallInteger)
+    # Кто вернул с проверки последним: HEAD (руководитель) / CHECKER (ReturnSource),
+    # и было ли это от имени руководителя («Rahbar nomidan»).
+    return_source: Mapped[str | None] = mapped_column(String(20))
+    returned_on_behalf: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     creator: Mapped["UserORM | None"] = relationship(foreign_keys=[creator_id], lazy="selectin")
     assignee: Mapped["UserORM"] = relationship(foreign_keys=[assignee_id], lazy="selectin")

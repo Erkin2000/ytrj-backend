@@ -22,7 +22,7 @@ from src.common.responses.exceptions import (
     TaskResultNoteRequiredException,
 )
 from src.task import config
-from src.task.enums import TASHKENT_TZ, NotificationType, TaskStatus
+from src.task.enums import TASHKENT_TZ, WORK_STATUSES, NotificationType, TaskStatus
 from src.task.models.task_model import DailyReportItemORM, DailyReportORM, TaskORM
 from src.task.schemas.task_schema import (
     DailyReportDayDTO,
@@ -50,7 +50,7 @@ from src.task.services.common import (
 from src.task.services.task_service import TaskService
 from src.utils.base_service import BaseService
 
-WORKING_STATUSES = (TaskStatus.TODO, TaskStatus.IN_PROGRESS)
+WORKING_STATUSES = WORK_STATUSES
 
 
 def report_dto(report: DailyReportORM) -> DailyReportDTO:

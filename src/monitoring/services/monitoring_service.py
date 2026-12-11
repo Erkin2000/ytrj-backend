@@ -19,10 +19,12 @@ from src.common.responses.exceptions import (
 )
 from src.config import settings
 from src.monitoring.komak import (
+    GRAFIK_RANGE,
     MIJOZLAR_RANGE,
     TULOVLAR_RANGE,
     KomakClient,
     KomakFormatError,
+    KomakSchedule,
     KomakSnapshot,
     MonitoringStatus,
     RiskFlag,
@@ -49,6 +51,7 @@ from src.monitoring.sheets import GoogleSheetsClient, SheetsError
 logger = logging.getLogger(__name__)
 
 SHEET_URL = "https://docs.google.com/spreadsheets/d/{id}/edit"
+GRAFIK_TIMEOUT_SECONDS = 90.0  # обычно ~3 с, но Google иногда отвечает дольше 30 с
 OVERDUE_BUCKETS: list[tuple[str, int, int | None]] = [
     ("1_30", 1, 30),
     ("31_60", 31, 60),
@@ -79,7 +82,28 @@ class KomakSource:
         mijozlar, tulovlar = await self._client.batch_get(
             settings.KOMAK_SHEET_ID, [MIJOZLAR_RANGE, TULOVLAR_RANGE]
         )
-        return parse_snapshot(mijozlar, tulovlar, fetched_at=datetime.now(UTC))
+        # График — отдельным запросом (лист большой, ~18 тыс. строк): если он не ответит или
+        # его переименуют, итоги и заёмщики всё равно работают. Не ответил — остаётся
+        # прошлый прочитанный график с stale=true; прошлого нет — error.
+        grafik: list | None = None
+        error = None
+        try:
+            (grafik,) = await self._client.batch_get(
+                settings.KOMAK_SHEET_ID, [GRAFIK_RANGE], timeout=GRAFIK_TIMEOUT_SECONDS
+            )
+        except SheetsError as exc:
+            logger.warning("Komak schedule sheet read failed: %s", exc)
+            error = str(exc)
+        snapshot = parse_snapshot(mijozlar, tulovlar, fetched_at=datetime.now(UTC), grafik=grafik)
+        previous = self._snapshot.schedule if self._snapshot else None
+        if error:
+            if previous and previous.error is None:
+                snapshot.schedule = KomakSchedule(
+                    previous.installments, previous.rows_without_date, stale=True
+                )
+            else:
+                snapshot.schedule.error = error
+        return snapshot
 
     async def get(self, *, force: bool = False) -> tuple[KomakSnapshot, bool]:
         """(снимок, stale). force — перечитать таблицу сейчас; при ошибке — 503."""

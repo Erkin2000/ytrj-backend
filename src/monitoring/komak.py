@@ -4,7 +4,9 @@
 - лист `Mijozlar` — по строке на заёмщика: сумма, оплачено, остаток, просрочка, пеня,
   дни просрочки, флаги DPD/FPD, вывод мониторинга (Xulosa). Первая строка после
   заголовка — итоговая (без имени), её пропускаем: итоги считаем сами, чтобы работали фильтры;
-- лист `Tulovlar` — платежи: ПИНФЛ/СТИР, дата, получатель, сумма.
+- лист `Tulovlar` — платежи: ПИНФЛ/СТИР, дата, получатель, сумма;
+- лист `grafik` — график погашения: по строке на месяц каждого заёмщика (дата, сумма
+  к оплате, сколько из платежей отнесено на этот месяц, дни просрочки, пеня).
 
 Колонки ищутся по тексту заголовка (а не по букве), поэтому перестановка колонок в
 таблице не ломает разбор. Пропала обязательная колонка — `KomakFormatError`.
@@ -18,6 +20,7 @@ from typing import Any
 
 MIJOZLAR_RANGE = "'Mijozlar'!A1:BB3000"
 TULOVLAR_RANGE = "'Tulovlar'!A1:D40000"
+GRAFIK_RANGE = "'grafik'!A1:P40000"
 
 _SHEETS_EPOCH = date(1899, 12, 30)
 _QUOTES = re.compile(r"[`‘’ʻʼ']")
@@ -109,11 +112,38 @@ class KomakPayment:
 
 
 @dataclass(slots=True)
+class KomakInstallment:
+    """Месяц графика: сколько нужно заплатить к дате и сколько на него уже отнесено."""
+
+    pinfl: str
+    name: str
+    loan_amount: float
+    month_no: int
+    due_date: date
+    amount: float
+    principal_balance: float
+    paid: float
+    paid_on: date | None
+    days_late: int
+    penalty: float
+    penalty_paid: float
+
+
+@dataclass(slots=True)
+class KomakSchedule:
+    installments: list[KomakInstallment]
+    rows_without_date: list[tuple[str, str, int]]  # (ПИНФЛ, имя, № месяца)
+    error: str | None = None  # лист не прочитан — графика нет, остальной мониторинг работает
+    stale: bool = False  # лист не ответил — показан прошлый прочитанный график
+
+
+@dataclass(slots=True)
 class KomakSnapshot:
     report_date: date | None
     fetched_at: datetime
     clients: list[KomakClient]
     payments: list[KomakPayment]
+    schedule: KomakSchedule = field(default_factory=lambda: KomakSchedule([], []))
 
 
 def _norm(value: Any) -> str:
@@ -151,15 +181,17 @@ def _flag(value: Any) -> bool:
 
 
 def parse_date(value: Any) -> date | None:
-    """Серийный номер Sheets (46354) или строка «dd.mm.yyyy»; 0 и пусто — None."""
+    """Серийный номер Sheets (46354) или строка «dd.mm.yyyy»; 0, «30.12.1899» и пусто — None."""
     if isinstance(value, int | float) and not isinstance(value, bool):
         return _SHEETS_EPOCH + timedelta(days=int(value)) if value > 0 else None
     text = str(value or "").strip()
     for fmt in ("%d.%m.%Y", "%Y-%m-%d", "%d/%m/%Y"):
         try:
-            return datetime.strptime(text[:10], fmt).date()
+            parsed = datetime.strptime(text[:10], fmt).date()
         except ValueError:
             continue
+        # Пустая ячейка-дата (0) приходит строкой «30.12.1899» — это «нет даты»
+        return None if parsed == _SHEETS_EPOCH else parsed
     return None
 
 
@@ -177,7 +209,8 @@ def status_of(conclusion: str) -> MonitoringStatus:
 class _Columns:
     """Индексы колонок по нормализованному тексту заголовка."""
 
-    def __init__(self, header: list[Any]):
+    def __init__(self, header: list[Any], sheet: str = "Mijozlar"):
+        self.sheet = sheet
         self.index = {}
         for i, title in enumerate(header):
             self.index.setdefault(_norm(title), i)
@@ -191,7 +224,7 @@ class _Columns:
                 if name.startswith(key):
                     return i
         if required:
-            raise KomakFormatError(f"Column «{title}» not found in sheet Mijozlar")
+            raise KomakFormatError(f"Column «{title}» not found in sheet {self.sheet}")
         return None
 
 
@@ -326,13 +359,73 @@ def parse_payments(rows: list[list[Any]]) -> list[KomakPayment]:
     return payments
 
 
+def parse_schedule(rows: list[list[Any]]) -> KomakSchedule:
+    """Лист grafik. A — ПИНФЛ/СТИР (без заголовка), остальные колонки — по заголовку."""
+    if not rows:
+        raise KomakFormatError("Sheet grafik is empty")
+    cols = _Columns(rows[0], "grafik")
+    c = {
+        "name": cols.find("Korxona nomi"),
+        "loan_amount": cols.find("Resurs mablag'i miqdori"),
+        "month_no": cols.find("To'lov oyining №"),
+        "due_date": cols.find("Har oyda qaytarish sanasi", prefix=True),
+        "principal_balance": cols.find("Asosiy qarz qoldig'i"),
+        "amount": cols.find("Jami har oylik qaytariladigan", prefix=True),
+        "paid_on": cols.find("To'lov sanasi", prefix=True),
+        "paid": cols.find("Shu oy to'langan"),
+        "days_late": cols.find("Kechikkan kun"),
+        "penalty": cols.find("Peniya"),
+        "penalty_paid": cols.find("Peniya to'langan"),
+    }
+    width = max(c.values()) + 1
+    installments: list[KomakInstallment] = []
+    without_date: list[tuple[str, str, int]] = []
+    for raw in rows[1:]:
+        row = list(raw) + [""] * (width - len(raw))
+        pinfl = normalize_pinfl(row[0])
+        if not pinfl:
+            continue
+        name, month_no = _text(row[c["name"]]), int(_num(row[c["month_no"]]))
+        due = parse_date(row[c["due_date"]])
+        if due is None:
+            without_date.append((pinfl, name, month_no))
+            continue
+        installments.append(
+            KomakInstallment(
+                pinfl=pinfl,
+                name=name,
+                loan_amount=_num(row[c["loan_amount"]]),
+                month_no=month_no,
+                due_date=due,
+                amount=_num(row[c["amount"]]),
+                principal_balance=_num(row[c["principal_balance"]]),
+                paid=_num(row[c["paid"]]),
+                paid_on=parse_date(row[c["paid_on"]]),
+                days_late=int(_num(row[c["days_late"]])),
+                penalty=_num(row[c["penalty"]]),
+                penalty_paid=_num(row[c["penalty_paid"]]),
+            )
+        )
+    return KomakSchedule(installments=installments, rows_without_date=without_date)
+
+
 def parse_snapshot(
-    mijozlar: list[list[Any]], tulovlar: list[list[Any]], fetched_at: datetime
+    mijozlar: list[list[Any]],
+    tulovlar: list[list[Any]],
+    fetched_at: datetime,
+    grafik: list[list[Any]] | None = None,
 ) -> KomakSnapshot:
     clients, report_date = parse_clients(mijozlar)
+    schedule = KomakSchedule([], [], error="not loaded")
+    if grafik is not None:
+        try:
+            schedule = parse_schedule(grafik)
+        except KomakFormatError as exc:
+            schedule = KomakSchedule([], [], error=str(exc))
     return KomakSnapshot(
         report_date=report_date,
         fetched_at=fetched_at,
         clients=clients,
         payments=parse_payments(tulovlar),
+        schedule=schedule,
     )

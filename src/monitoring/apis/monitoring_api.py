@@ -1,6 +1,6 @@
 """Мониторинг проекта «Кўмак»: цифры из Google Sheets (право monitoring.read).
 
-Источник — таблица «Komak hisobot tulovlar va monitoring» (листы Mijozlar и Tulovlar).
+Источник — таблица «Komak hisobot tulovlar va monitoring» (листы Mijozlar, Tulovlar, grafik).
 Право по умолчанию есть только у Super Admin; другим ролям выдаётся в матрице прав.
 """
 
@@ -16,7 +16,9 @@ from src.common.responses.exceptions import (
 from src.common.responses.response import ResponseBuilder
 from src.common.swagger.responses import COMMON_ERRORS, error_examples, success_example
 from src.monitoring.schemas.monitoring_schema import KomakClientFilterDTO, KomakFilterDTO
+from src.monitoring.schemas.schedule_schema import InstallmentFilterDTO
 from src.monitoring.services.monitoring_service import KomakMonitoringService
+from src.monitoring.services.schedule_service import KomakScheduleService
 from src.rbac.permissions import Action, Module
 
 router = APIRouter(
@@ -26,6 +28,7 @@ router = APIRouter(
 )
 FilterDep = Annotated[KomakFilterDTO, Depends()]
 ClientFilterDep = Annotated[KomakClientFilterDTO, Depends()]
+InstallmentFilterDep = Annotated[InstallmentFilterDTO, Depends()]
 
 SOURCE = {
     "report_date": "2026-11-28",
@@ -178,3 +181,136 @@ async def get_clients(filters: ClientFilterDep, pagination: PaginationDep):
 async def get_client(number: str):
     data = await KomakMonitoringService().client(number)
     return ResponseBuilder.success(data=data, message="Client retrieved.")
+
+
+INSTALLMENT = {
+    "month_no": 11,
+    "due_date": "2026-11-19",
+    "amount": 4333333.33,
+    "paid": 0,
+    "remaining": 4333333.33,
+    "paid_on": None,
+    "days_late": 22,
+    "penalty": 0,
+    "penalty_paid": 0,
+    "principal_balance": 108333333.33,
+    "status": "OVERDUE",
+}
+TOTALS = {"count": 1, "clients": 1, "amount": 4333333.33, "paid": 0, "remaining": 4333333.33}
+
+
+@router.get(
+    "/schedule",
+    summary="График погашения: прогноз по месяцам, ближайшие сроки, просрочка, ошибки графика",
+    description=(
+        "Лист grafik той же таблицы. Сроки — от даты отчёта таблицы. "
+        "`available=false` — лист графика не прочитан, остальной мониторинг работает."
+    ),
+    responses={
+        200: success_example(
+            {
+                "source": SOURCE,
+                "available": True,
+                "error": None,
+                "today": "2026-12-11",
+                "portfolio": {
+                    "clients_count": 602,
+                    "scheduled_total": 76874240000,
+                    "due_to_date": 5951727996,
+                    "paid_to_date": 4350052677,
+                    "unpaid_to_date": 1601675319,
+                    "overdue_installments": 400,
+                    "overdue_clients": 276,
+                    "paid_ahead": 7000000000,
+                    "remaining_total": 64000000000,
+                    "last_due_date": "2029-12-23",
+                },
+                "windows": [
+                    {"key": "next_7", "date_from": "2026-12-11", "date_to": "2026-12-17", **TOTALS}
+                ],
+                "months": [
+                    {
+                        "month": "2026-12",
+                        "count": 487,
+                        "amount": 2084600000,
+                        "paid": 514700000,
+                        "remaining": 1569900000,
+                        "overdue": 120000000,
+                        "penalty": 1970000,
+                        "penalty_paid": 0,
+                    }
+                ],
+                "issues": [
+                    {
+                        "kind": "no_schedule",
+                        "pinfl": "30101990010001",
+                        "name": "Aliyev Vali",
+                        "client_number": "100001",
+                        "detail": "Loyiha moliyalashtirildi",
+                    }
+                ],
+                "region_options": ["Andijon viloyati"],
+            },
+            "Schedule retrieved.",
+        ),
+        **SOURCE_ERRORS,
+    },
+)
+async def get_schedule(filters: FilterDep):
+    data = await KomakScheduleService().summary(filters)
+    return ResponseBuilder.success(data=data, message="Schedule retrieved.")
+
+
+@router.get(
+    "/schedule/installments",
+    summary="Месяцы графика: кому и сколько платить (ближайшие, просроченные, за период)",
+    description=(
+        "Строка — месяц графика одного заёмщика. Ближайшие: `date_from`/`date_to` + "
+        "`unpaid_only=true`; просрочка: `status=OVERDUE&sort=days_late_desc`. "
+        "`totals` — по всему отфильтрованному списку, не только по странице."
+    ),
+    responses={
+        200: success_example(
+            {
+                "source": SOURCE,
+                "today": "2026-12-11",
+                "totals": TOTALS,
+                "items": [
+                    {
+                        **INSTALLMENT,
+                        "client_number": "100001",
+                        "name": CLIENT["name"],
+                        "company": CLIENT["company"],
+                        "pinfl": CLIENT["pinfl"],
+                        "phone": CLIENT["phone"],
+                        "region": CLIENT["region"],
+                        "district": CLIENT["district"],
+                    }
+                ],
+                "pagination": {"page": 1, "per_page": 20, "total": 1, "pages": 1},
+            },
+            "Installments retrieved.",
+        ),
+        **SOURCE_ERRORS,
+    },
+)
+async def get_installments(filters: InstallmentFilterDep, pagination: PaginationDep):
+    data = await KomakScheduleService().installments(filters, pagination.page, pagination.per_page)
+    return ResponseBuilder.success(data=data, message="Installments retrieved.")
+
+
+@router.get(
+    "/clients/{number}/schedule",
+    summary="График погашения заёмщика: все месяцы со статусом оплаты",
+    responses={
+        200: success_example(
+            {"available": True, "today": "2026-12-11", "totals": TOTALS, "items": [INSTALLMENT]},
+            "Client schedule retrieved.",
+        ),
+        **SOURCE_ERRORS,
+        404: error_examples(MonitoringClientNotFoundException),
+    },
+)
+async def get_client_schedule(number: str):
+    data = await KomakScheduleService().client(number)
+    return ResponseBuilder.success(data=data, message="Client schedule retrieved.")

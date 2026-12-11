@@ -35,6 +35,7 @@ from src.common.swagger.responses import (
 )
 from src.task import config
 from src.task.schemas.settings_schema import TaskSettingsDTO
+from src.task.schemas.summary_schema import DailySummaryFilterDTO, TaskReturnsFilterDTO
 from src.task.schemas.task_schema import (
     ChecklistItemCreateDTO,
     ChecklistItemUpdateDTO,
@@ -55,6 +56,7 @@ from src.task.schemas.task_schema import (
     TaskProgressDTO,
     TaskProjectCreateDTO,
     TaskProjectUpdateDTO,
+    TaskRejectDTO,
     TaskReturnDTO,
     TaskReviewDTO,
     TaskSubmitDTO,
@@ -65,6 +67,7 @@ from src.task.services.notification_service import NotificationService
 from src.task.services.project_service import TaskProjectService
 from src.task.services.report_service import DailyReportService
 from src.task.services.settings_service import TaskSettingsService
+from src.task.services.summary_service import TaskSummaryService
 from src.task.services.task_service import TaskService
 
 ACTOR = {"id": 7, "full_name": "Karimov Aziz", "username": "a.karimov"}
@@ -81,6 +84,7 @@ TASK_ITEM = {
     "labels": ["moliya"],
     "start_date": "2026-12-07",
     "due_date": "2026-12-12",
+    "due_time": "17:00:00",
     "overdue": False,
     "progress": 40,
     "position": -3.0,
@@ -89,6 +93,8 @@ TASK_ITEM = {
     "rework_count": 0,
     "fail_count": 0,
     "review_outcome": None,
+    "return_source": None,
+    "returned_on_behalf": False,
     "checklist_total": 3,
     "checklist_done": 1,
     "attachments_count": 1,
@@ -122,6 +128,8 @@ TASK = {
         "attach": True,
         "checklist": True,
         "delegate": False,
+        "reject": False,
+        "reject_on_behalf": False,
     },
 }
 REPORT = {
@@ -308,6 +316,42 @@ async def get_dashboard(
     return ResponseBuilder.success(data=data, message="Dashboard retrieved.")
 
 
+@router.get(
+    "/returns",
+    summary="Rad etilganlar: возвраты и отказы по задачам",
+    description=(
+        "Каждый возврат с проверки — «Rahbar qaytardi» (руководитель или от его имени), "
+        "возврат проверяющего и «Bajarilmadi» — с причиной, кто и когда. С tasks.read — все; "
+        "иначе — по вашим задачам, задачам ваших отделов и возвраты, сделанные вами."
+    ),
+    responses={**COMMON_ERRORS},
+)
+async def get_returns(
+    db: DBDep,
+    user: CurrentUserDep,
+    pagination: PaginationDep,
+    filters: Annotated[TaskReturnsFilterDTO, Depends()],
+):
+    data = await TaskSummaryService(db).returns(user, filters, pagination.page, pagination.per_page)
+    return ResponseBuilder.success(data=data, message="Returns retrieved.")
+
+
+@router.get(
+    "/daily-summary",
+    summary="Kunlik hisobot: сводка за день по отделам и сотрудникам (для печати)",
+    description=(
+        "Нужно tasks.read или tasks.approve. По каждому сотруднику: новые задачи, сданные, "
+        "принятые с оценкой, возвращённые с причиной, просроченные и ежедневный отчёт."
+    ),
+    responses={**COMMON_ERRORS},
+)
+async def get_daily_summary(
+    db: DBDep, user: CurrentUserDep, filters: Annotated[DailySummaryFilterDTO, Depends()]
+):
+    data = await TaskSummaryService(db).daily_summary(user, filters)
+    return ResponseBuilder.success(data=data, message="Daily summary retrieved.")
+
+
 # ---------- задачи ----------
 
 
@@ -435,6 +479,22 @@ async def delegate_task(task_id: int, data: TaskDelegateDTO, db: DBDep, user: Cu
 )
 async def review_task(task_id: int, data: TaskReviewDTO, db: DBDep, user: CurrentUserDep):
     result = await TaskService(db).review(user, task_id, data)
+    return ResponseBuilder.success(data=result, message="Task updated.")
+
+
+@router.post(
+    "/{task_id}/reject",
+    summary="Rad etish: вернуть с проверки исполнителю с причиной (нужно tasks.reject)",
+    description=(
+        "Только задача на проверке; исполнитель не может отказать себе. Руководитель (из "
+        "настроек задач) — «Rahbar qaytardi»; проверяющий — от своего имени или с "
+        "`on_behalf_of_head` от имени руководителя. Задача получает статус RETURNED, "
+        "исполнитель дорабатывает и сдаёт снова; возврат снижает итоговую оценку."
+    ),
+    responses=TASK_DONE,
+)
+async def reject_task(task_id: int, data: TaskRejectDTO, db: DBDep, user: CurrentUserDep):
+    result = await TaskService(db).reject(user, task_id, data)
     return ResponseBuilder.success(data=result, message="Task updated.")
 
 

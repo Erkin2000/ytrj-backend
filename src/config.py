@@ -55,6 +55,10 @@ class Settings(BaseSettings):
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ]
 
+    # Проверка контрольной цифры ПИНФЛ во вводимых вручную данных (пользователи, кадры,
+    # договоры): strict — ошибка 422; off — только 14 цифр. Данные портала не проверяются.
+    PINFL_CHECKSUM: Literal["strict", "off"] = "strict"
+
     SSO_MOCK: bool = True
 
     SSO_BASE_URL: str

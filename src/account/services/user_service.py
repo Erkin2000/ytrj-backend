@@ -1,6 +1,7 @@
 import asyncio
 
 from src.account.mappers import UserDataMapper
+from src.account.models.user_audit_model import UserAuditAction, UserAuditLogORM
 from src.account.models.user_model import CouncilLoginMethod, UserORM, UserStatus
 from src.account.schemas.user_schema import (
     CurrentUserDTO,
@@ -37,6 +38,7 @@ from src.common.responses.exceptions import (
     UserNotFoundException,
     UserOutOfScopeException,
 )
+from src.common.validators import ensure_valid_pinfl
 from src.rbac.access import DIRECTION_ROLES, role_ceiling, uses_personal_permissions
 from src.rbac.models.role_model import RoleORM
 from src.rbac.permissions import Action, Module, RoleCode, permission_code
@@ -174,9 +176,23 @@ class UserService(BaseService):
             )
         await self.db.permission.set_user_permissions(user_id, permission_ids)
 
+    def _audit(
+        self, actor: CurrentUserDTO, user_id: int, username: str | None, action, details=None
+    ) -> None:
+        self.db.session.add(
+            UserAuditLogORM(
+                actor_id=actor.id,
+                target_id=user_id,
+                target_username=username,
+                action=action,
+                details=details or {},
+            )
+        )
+
     async def _ensure_pinfl_free(self, pinfl: str | None, user_id: int | None = None) -> None:
         if pinfl is None:
             return
+        ensure_valid_pinfl(pinfl)
         owner = await self.db.user.get_orm_by_pinfl(pinfl)
         if owner is not None and owner.id != user_id:
             raise PinflAlreadyExistsException()
@@ -275,6 +291,13 @@ class UserService(BaseService):
             )
         )
         await self._set_permissions(user.id, actor, role, data.permissions)
+        self._audit(
+            actor,
+            user.id,
+            data.username,
+            UserAuditAction.CREATE,
+            {"role": role.code, "pinfl": data.pinfl, "full_name": data.full_name},
+        )
         await self.db.commit()
         return await self._detail(user.id)
 
@@ -330,6 +353,13 @@ class UserService(BaseService):
         update_data["council_login_method"] = login_method
 
         role_changed = role_id != target.role_id
+        # Что меняется — до записи: после неё target уже с новыми значениями.
+        changed = sorted(
+            name
+            for name, value in update_data.items()
+            if name != "sso_sub" and getattr(target, name, None) != value
+        )
+        old_pinfl = target.pinfl
         update_dto = UserUpdateDTO(**update_data)
         if data.password:
             update_dto.hashed_password = await asyncio.to_thread(hash_password, data.password)
@@ -341,6 +371,16 @@ class UserService(BaseService):
 
         if data.password or pinfl_changed or login_method_changed:
             await self.db.refresh_token.delete(user_id=user_id)
+
+        if data.password:
+            changed.append("password")
+        if data.permissions is not None:
+            changed.append("permissions")
+        if changed:
+            details: dict = {"fields": changed}
+            if pinfl_changed:
+                details["pinfl"] = {"old": old_pinfl, "new": update_data["pinfl"]}
+            self._audit(actor, user_id, target.username, UserAuditAction.UPDATE, details)
 
         await self.db.commit()
         return await self._detail(user_id)
@@ -355,10 +395,20 @@ class UserService(BaseService):
             raise SelfBlockException()
         await self._get_manageable(user_id, actor, Action.UPDATE)
 
+        target = await self.db.user.get_orm_by_id(user_id)
+        old_status = target.status
         await self.db.user.edit(UserUpdateDTO(status=data.status), exclude_unset=True, id=user_id)
 
         if data.status == UserStatus.BLOCKED:
             await self.db.refresh_token.delete(user_id=user_id)
+        if old_status != data.status:
+            self._audit(
+                actor,
+                user_id,
+                target.username,
+                UserAuditAction.STATUS,
+                {"old": old_status, "new": data.status},
+            )
 
         await self.db.commit()
         return await self._detail(user_id)
@@ -374,6 +424,7 @@ class UserService(BaseService):
         role = await self._get_role(data.role_id) if data.role_id is not None else None
         await self._validate_role_and_scope(role, bank_id)
 
+        old_role = target.role.code if target.role else None
         keep_admin = target.is_direction_admin and role is not None
         if role is None or role.code not in DIRECTION_ROLES:
             keep_admin = False
@@ -393,12 +444,28 @@ class UserService(BaseService):
         )
         if data.role_id != target.role_id:
             await self._set_permissions(user_id, actor, role, None)
+        new_role = role.code if role else None
+        if new_role != old_role:
+            self._audit(
+                actor,
+                user_id,
+                target.username,
+                UserAuditAction.ROLE,
+                {"old": old_role, "new": new_role},
+            )
 
         await self.db.commit()
         return await self._detail(user_id)
 
     async def delete_user(self, user_id: int, actor: CurrentUserDTO) -> None:
-        await self._get_manageable(user_id, actor, Action.DELETE)
+        target = await self._get_manageable(user_id, actor, Action.DELETE)
+        self._audit(
+            actor,
+            user_id,
+            target.username,
+            UserAuditAction.DELETE,
+            {"full_name": target.full_name, "pinfl": target.pinfl},
+        )
         await self.db.user.delete(id=user_id)
         await self.db.commit()
 

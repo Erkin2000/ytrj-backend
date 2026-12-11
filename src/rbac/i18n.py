@@ -625,6 +625,16 @@ PERMISSION_I18N: dict[str, dict[str, tuple[str, str]]] = {
             "Grade any task in review 0–100% and rate daily reports",
         ),
     },
+    "tasks.reject": {
+        "uz": (
+            "Vazifani rad etish (Rahbar qaytardi)",
+            "Tekshiruvdagi vazifani sabab bilan ijrochiga qaytarish, rahbar nomidan ham",
+        ),
+        "en": (
+            "Reject tasks (returned by head)",
+            "Return a task in review to the assignee with a reason, also on the head's behalf",
+        ),
+    },
 }
 
 MODULE_I18N: dict[str, dict[str, str]] = {

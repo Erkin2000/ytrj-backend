@@ -1017,6 +1017,11 @@ MONITORING_UZ: dict[str, str] = {
     "Карточка заёмщика «Кўмак»: договор, график, просрочка и платежи": "«Koʻmak» qarz oluvchisi kartochkasi: shartnoma, jadval, qarzdorlik va toʻlovlar",
     "`number` — номер строки «№» из таблицы (например, 100001).": "`number` — jadvaldagi «№» qator raqami (masalan, 100001).",
     "Вывод мониторинга (колонка Xulosa).": "Monitoring xulosasi (Xulosa ustuni).",
+    "График погашения: прогноз по месяцам, ближайшие сроки, просрочка, ошибки графика": "Toʻlov grafigi: oylar boʻyicha prognoz, yaqin muddatlar, qarzdorlik, grafikdagi xatolar",
+    "Лист grafik той же таблицы. Сроки — от даты отчёта таблицы. `available=false` — лист графика не прочитан, остальной мониторинг работает.": "Shu jadvaldagi grafik varagʻi. Muddatlar jadvaldagi hisobot sanasidan hisoblanadi. `available=false` — grafik varagʻi oʻqilmadi, qolgan monitoring ishlayveradi.",
+    "Месяцы графика: кому и сколько платить (ближайшие, просроченные, за период)": "Grafik oylari: kim qancha toʻlashi kerak (yaqin, muddati oʻtgan, davr boʻyicha)",
+    "Строка — месяц графика одного заёмщика. Ближайшие: `date_from`/`date_to` + `unpaid_only=true`; просрочка: `status=OVERDUE&sort=days_late_desc`. `totals` — по всему отфильтрованному списку, не только по странице.": "Qator — bitta qarz oluvchining grafikdagi bir oyi. Yaqin toʻlovlar: `date_from`/`date_to` + `unpaid_only=true`; qarzdorlik: `status=OVERDUE&sort=days_late_desc`. `totals` — faqat sahifa emas, butun filtrlangan roʻyxat boʻyicha.",
+    "График погашения заёмщика: все месяцы со статусом оплаты": "Qarz oluvchining toʻlov grafigi: barcha oylar toʻlov holati bilan",
 }
 
 YANGI_AVLOD_UZ: dict[str, str] = {
@@ -1265,6 +1270,18 @@ TASKS_UZ: dict[str, str] = {
     "Что мешает.": "Nima xalaqit bermoqda.",
     "Что сделано за день.": "Kun davomida nima qilindi.",
     "Что сделано, где результат.": "Nima qilindi, natija qayerda.",
+    "Kunlik hisobot: сводка за день по отделам и сотрудникам (для печати)": "Kunlik hisobot: boʻlimlar va xodimlar boʻyicha kunlik yigʻma (chop etish uchun)",
+    "Rad etilganlar: возвраты и отказы по задачам": "Rad etilganlar: vazifalar boʻyicha qaytarishlar va rad etishlar",
+    "Rad etish: вернуть с проверки исполнителю с причиной (нужно tasks.reject)": "Rad etish: tekshiruvdan ijrochiga sabab bilan qaytarish (tasks.reject kerak)",
+    "Активные сотрудники с активной карточкой в кадрах (тестовые учётки без карточки не попадают), по отделам; до 300.": "Kadrlarda faol kartochkasi bor faol xodimlar (kartochkasiz test hisoblari kirmaydi), boʻlimlar boʻyicha; 300 tagacha.",
+    "Время срока (Ташкент); без него — до конца дня `due_date`.": "Muddat vaqti (Toshkent); boʻlmasa — `due_date` kunining oxirigacha.",
+    "Для RETURNED: вернуть от имени руководителя («Rahbar nomidan»).": "RETURNED uchun: rahbar nomidan qaytarish («Rahbar nomidan»).",
+    "Каждый возврат с проверки — «Rahbar qaytardi» (руководитель или от его имени), возврат проверяющего и «Bajarilmadi» — с причиной, кто и когда. С tasks.read — все; иначе — по вашим задачам, задачам ваших отделов и возвраты, сделанные вами.": "Tekshiruvdan har bir qaytarish — «Rahbar qaytardi» (rahbar yoki uning nomidan), tekshiruvchi qaytarishi va «Bajarilmadi» — sababi, kim va qachon. tasks.read bilan — hammasi; aks holda — sizning vazifalaringiz, boʻlimlaringiz vazifalari va siz qilgan qaytarishlar.",
+    "Нужно tasks.read или tasks.approve. По каждому сотруднику: новые задачи, сданные, принятые с оценкой, возвращённые с причиной, просроченные и ежедневный отчёт.": "tasks.read yoki tasks.approve kerak. Har bir xodim boʻyicha: yangi vazifalar, topshirilganlar, baho bilan qabul qilinganlar, sabab bilan qaytarilganlar, muddati oʻtganlar va kunlik hisobot.",
+    "Отказ от имени руководителя («Rahbar nomidan»): проверяющий вносит решение руководителя. Руководителю самому не нужно.": "Rahbar nomidan rad etish («Rahbar nomidan»): tekshiruvchi rahbar qarorini kiritadi. Rahbarning oʻziga kerak emas.",
+    "Причина отказа — обязательна.": "Rad etish sababi — majburiy.",
+    "Руководители (rahbar): их отказ — «Rahbar qaytardi». Остальные с tasks.reject отказывают от своего имени или от имени руководителя.": "Rahbarlar: ularning rad etishi — «Rahbar qaytardi». tasks.reject bor boshqalar oʻz nomidan yoki rahbar nomidan rad etadi.",
+    "Только задача на проверке; исполнитель не может отказать себе. Руководитель (из настроек задач) — «Rahbar qaytardi»; проверяющий — от своего имени или с `on_behalf_of_head` от имени руководителя. Задача получает статус RETURNED, исполнитель дорабатывает и сдаёт снова; возврат снижает итоговую оценку.": "Faqat tekshiruvdagi vazifa; ijrochi oʻz vazifasini rad eta olmaydi. Rahbar (vazifalar sozlamalaridan) — «Rahbar qaytardi»; tekshiruvchi — oʻz nomidan yoki `on_behalf_of_head` bilan rahbar nomidan. Vazifa RETURNED statusini oladi, ijrochi tuzatib qayta topshiradi; qaytarish yakuniy bahoni pasaytiradi.",
     "Активные сотрудники с активной карточкой в кадрах (тестовые учётки без карточки не попадают), по отделам; до 300.": "Kadrlarda faol kartochkasi boʻlgan faol xodimlar (kartochkasiz test hisoblari kirmaydi), boʻlimlar boʻyicha; 300 tagacha.",
 }
 UZ.update(TASKS_UZ)
@@ -1327,3 +1344,30 @@ def untranslated(spec: dict) -> list[tuple[str, str]]:
 
     walk(spec, "")
     return found
+
+
+IDENTITY_UZ: dict[str, str] = {
+    "Дубликаты учёток и нестыковки с кадрами и договорами": "Akkaunt dublikatlari va kadrlar hamda shartnomalar bilan nomuvofiqliklar",
+    "Только Super Admin. Пары учёток, похожих на одного человека (близкий ПИНФЛ, та же фамилия и имя, тот же телефон), ПИНФЛ с неверной контрольной цифрой, карточки в кадрах, чей договор оформлен на другую учётку или чей ПИНФЛ не совпадает с учёткой, и исполнители с действующим договором без доступа к своим актам.": "Faqat Super Admin. Bir shaxsga oʻxshash akkaunt juftliklari (yaqin JShShIR, bir xil familiya va ism, bir xil telefon), nazorat raqami notoʻgʻri JShShIR, shartnomasi boshqa akkauntga rasmiylashtirilgan yoki JShShIR akkauntnikiga mos kelmaydigan kadrlar kartochkalari hamda amaldagi shartnomasi bor, lekin oʻz dalolatnomalariga kirish huquqi yoʻq ijrochilar.",
+    "Похожие учётки для формы (до создания или привязки)": "Forma uchun oʻxshash akkauntlar (yaratish yoki bogʻlashdan oldin)",
+    "Учётки, которые могут принадлежать тому же человеку: тот же или близкий ПИНФЛ, та же фамилия и имя, тот же телефон. `strong` — почти наверняка тот же человек. Доступно с глобальным правом `users.create` или `users.update`; админу направления — пустой список.": "Shu shaxsga tegishli boʻlishi mumkin boʻlgan akkauntlar: bir xil yoki yaqin JShShIR, bir xil familiya va ism, bir xil telefon. `strong` — deyarli aniq oʻsha shaxs. Global `users.create` yoki `users.update` huquqi bilan; yoʻnalish adminiga — boʻsh roʻyxat.",
+    "Не показывать эту учётку.": "Bu akkauntni koʻrsatmaslik.",
+    "Учётки, похожие на эту": "Shu akkauntga oʻxshash akkauntlar",
+    "Только Super Admin: кандидаты на слияние с этой учёткой.": "Faqat Super Admin: shu akkaunt bilan birlashtirishga nomzodlar.",
+    "Что привязано к учётке: карточка в кадрах и договоры": "Akkauntga nima bogʻlangan: kadrlar kartochkasi va shartnomalar",
+    "Предпросмотр слияния учёток": "Akkauntlarni birlashtirishni oldindan koʻrish",
+    "Только Super Admin. `user_id` — учётка, которая остаётся; `source_id` — дубликат. Показывает, сколько строк в каких таблицах перейдёт, какие поля скопируются, причины, по которым слить нельзя (`blockers`), и предупреждения. Ничего не меняет.": "Faqat Super Admin. `user_id` — qoladigan akkaunt; `source_id` — dublikat. Qaysi jadvallarda nechta qator oʻtishi, qaysi maydonlar nusxalanishi, birlashtirib boʻlmaslik sabablari (`blockers`) va ogohlantirishlarni koʻrsatadi. Hech narsani oʻzgartirmaydi.",
+    "Слить дубликат в учётку": "Dublikatni akkauntga birlashtirish",
+    "Только Super Admin. Всё, что ссылается на `source_id` (договоры, акты, карточка в кадрах, задачи, отчёты, заявки, подписи, права), переходит к `user_id` одной транзакцией; пустые поля учётки и привязка к YIA Portal берутся у дубликата; дубликат удаляется. Пишется в журнал действий с учётками.": "Faqat Super Admin. `source_id` ga bogʻlangan hamma narsa (shartnomalar, dalolatnomalar, kadrlar kartochkasi, vazifalar, hisobotlar, arizalar, imzolar, huquqlar) bitta tranzaksiyada `user_id` ga oʻtadi; akkauntning boʻsh maydonlari va YIA Portal bogʻlanishi dublikatdan olinadi; dublikat oʻchiriladi. Akkauntlar bilan amallar jurnaliga yoziladi.",
+    "Учётка-дубликат: её данные переходят, сама она удаляется.": "Dublikat akkaunt: maʼlumotlari oʻtadi, oʻzi oʻchiriladi.",
+    "Журнал действий с учёткой": "Akkaunt bilan amallar jurnali",
+    "Только Super Admin: создание, правка, роль, статус, удаление, слияние.": "Faqat Super Admin: yaratish, tahrirlash, rol, holat, oʻchirish, birlashtirish.",
+    "Оформить на эту учётку (из `possible_duplicates`): договор и карточка привязываются к ней, ПИНФЛ карточки — как у учётки. Так опечатка в ПИНФЛ договора не создаёт вторую учётку.": "Shu akkauntga rasmiylashtirish (`possible_duplicates` dan): shartnoma va kartochka unga bogʻlanadi, kartochka JShShIR — akkauntnikidek. Shunda shartnomadagi JShShIR xatosi ikkinchi akkaunt yaratmaydi.",
+    "Похожая учётка найдена, но это другой человек: всё равно создать новую. Без флага при сильном совпадении — 409 `contractor_possible_duplicate`.": "Oʻxshash akkaunt topildi, lekin bu boshqa shaxs: baribir yangisini yaratish. Bayroqsiz kuchli moslikda — 409 `contractor_possible_duplicate`.",
+    "Сменить роль исполнителя с действующим договором (он потеряет доступ к своим актам). Без флага — 409 `hr_role_active_contract`.": "Amaldagi shartnomasi bor ijrochining rolini almashtirish (u oʻz dalolatnomalariga kirish huquqini yoʻqotadi). Bayroqsiz — 409 `hr_role_active_contract`.",
+    "Учётка исполнителя по договору: должна совпадать с `user_id` карточки.": "Shartnoma boʻyicha ijrochi akkaunti: kartochkaning `user_id` siga mos kelishi kerak.",
+    "Похожие учётки перед регистрацией исполнителя": "Ijrochini roʻyxatdan oʻtkazishdan oldin oʻxshash akkauntlar",
+    "Учётки, которые могут принадлежать тому же человеку: тот же или близкий ПИНФЛ, та же фамилия и имя, тот же телефон. `strong` — почти наверняка тот же человек: тогда регистрация без `existing_user_id` или `confirm_new` вернёт 409.": "Shu shaxsga tegishli boʻlishi mumkin boʻlgan akkauntlar: bir xil yoki yaqin JShShIR, bir xil familiya va ism, bir xil telefon. `strong` — deyarli aniq oʻsha shaxs: unda `existing_user_id` yoki `confirm_new` siz roʻyxatdan oʻtkazish 409 qaytaradi.",
+}
+
+UZ.update(IDENTITY_UZ)

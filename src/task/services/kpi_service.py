@@ -124,7 +124,9 @@ class TaskKpiService(BaseService):
             select(TaskORM.assignee_id, TaskEventORM.type, func.count())
             .join(TaskORM, TaskORM.id == TaskEventORM.task_id)
             .where(
-                TaskEventORM.type.in_([TaskEventType.RETURNED, TaskEventType.NOT_DONE]),
+                TaskEventORM.type.in_(
+                    [TaskEventType.RETURNED, TaskEventType.REJECTED, TaskEventType.NOT_DONE]
+                ),
                 TaskEventORM.created_at >= start_at,
                 TaskEventORM.created_at < end_at,
             )
@@ -228,6 +230,7 @@ class TaskKpiService(BaseService):
                 TaskStatus.IN_PROGRESS: sum(
                     1 for t in open_now if t.status == TaskStatus.IN_PROGRESS
                 ),
+                TaskStatus.RETURNED: sum(1 for t in open_now if t.status == TaskStatus.RETURNED),
                 TaskStatus.REVIEW: sum(1 for t in open_now if t.status == TaskStatus.REVIEW),
                 TaskStatus.DONE: len(done),
                 TaskStatus.CANCELLED: len(cancelled),

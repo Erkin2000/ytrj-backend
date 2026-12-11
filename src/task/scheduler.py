@@ -19,7 +19,13 @@ from src.database import async_session_maker
 from src.task import config
 from src.task.enums import OPEN_STATUSES, TASHKENT_TZ, NotificationType
 from src.task.models.task_model import DailyReportORM, TaskORM
-from src.task.services.common import is_workday, notify_once, reporting_user_ids, task_link
+from src.task.services.common import (
+    due_moment,
+    is_workday,
+    notify_once,
+    reporting_user_ids,
+    task_link,
+)
 from src.utils.db_manager import DBManager
 
 logger = logging.getLogger(__name__)
@@ -47,7 +53,7 @@ async def remind(now: datetime | None = None, session_factory=async_session_make
                 )
             )
             for task in tasks.unique():
-                if task.due_date < day:
+                if due_moment(task.due_date, task.due_time) < now:
                     if not reminders.overdue_enabled:
                         continue
                     type_, key = NotificationType.TASK_OVERDUE, f"overdue:{task.id}:{day}"
@@ -60,6 +66,8 @@ async def remind(now: datetime | None = None, session_factory=async_session_make
                     "title": task.title,
                     "due_date": task.due_date.isoformat(),
                 }
+                if task.due_time is not None:
+                    params["due_time"] = task.due_time.strftime("%H:%M")
                 created += await notify_once(
                     session, task.assignee_id, type_, params, task_link(task.id), key
                 )

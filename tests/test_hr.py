@@ -197,11 +197,11 @@ def test_passport_needs_encryption_key(client, hr_manager):
 
 
 def test_unique_pinfl_and_refs(client, hr_manager):
-    make_employee(client, hr_manager, full_name="TEST Birinchi", pinfl="99999000000001")
+    make_employee(client, hr_manager, full_name="TEST Birinchi", pinfl="99999000000009")
     r = client.post(
         "/api/v1/hr/employees",
         headers=hr_manager,
-        json={"kind": "FHSH", "full_name": "TEST Ikkinchi", "pinfl": "99999000000001"},
+        json={"kind": "FHSH", "full_name": "TEST Ikkinchi", "pinfl": "99999000000009"},
     )
     assert r.status_code == 409 and r.json()["code"] == "hr_employee_pinfl_taken"
     r = client.post(
@@ -317,7 +317,7 @@ def test_photo(client, hr_manager):
 
 
 def test_assign_role_creates_links_and_revokes(client, superadmin, role_ids, hr_manager):
-    pinfl = "31212199900077"
+    pinfl = "31212199900078"
 
     async def drop_user(session):
         await session.execute(text("DELETE FROM users WHERE pinfl = :p"), {"p": pinfl})
