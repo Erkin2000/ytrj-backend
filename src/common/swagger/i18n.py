@@ -1314,3 +1314,27 @@ def untranslated(spec: dict) -> list[tuple[str, str]]:
 
     walk(spec, "")
     return found
+
+
+IDENTITY_UZ: dict[str, str] = {
+    "Дубликаты учёток и нестыковки с кадрами и договорами": "Akkaunt dublikatlari va kadrlar hamda shartnomalar bilan nomuvofiqliklar",
+    "Только Super Admin. Пары учёток, похожих на одного человека (близкий ПИНФЛ, та же фамилия и имя, тот же телефон), ПИНФЛ с неверной контрольной цифрой, карточки в кадрах, чей договор оформлен на другую учётку или чей ПИНФЛ не совпадает с учёткой, и исполнители с действующим договором без доступа к своим актам.": "Faqat Super Admin. Bir shaxsga oʻxshash akkaunt juftliklari (yaqin JShShIR, bir xil familiya va ism, bir xil telefon), nazorat raqami notoʻgʻri JShShIR, shartnomasi boshqa akkauntga rasmiylashtirilgan yoki JShShIR akkauntnikiga mos kelmaydigan kadrlar kartochkalari hamda amaldagi shartnomasi bor, lekin oʻz dalolatnomalariga kirish huquqi yoʻq ijrochilar.",
+    "Похожие учётки для формы (до создания или привязки)": "Forma uchun oʻxshash akkauntlar (yaratish yoki bogʻlashdan oldin)",
+    "Учётки, которые могут принадлежать тому же человеку: тот же или близкий ПИНФЛ, та же фамилия и имя, тот же телефон. `strong` — почти наверняка тот же человек. Доступно с глобальным правом `users.create` или `users.update`; админу направления — пустой список.": "Shu shaxsga tegishli boʻlishi mumkin boʻlgan akkauntlar: bir xil yoki yaqin JShShIR, bir xil familiya va ism, bir xil telefon. `strong` — deyarli aniq oʻsha shaxs. Global `users.create` yoki `users.update` huquqi bilan; yoʻnalish adminiga — boʻsh roʻyxat.",
+    "Не показывать эту учётку.": "Bu akkauntni koʻrsatmaslik.",
+    "Учётки, похожие на эту": "Shu akkauntga oʻxshash akkauntlar",
+    "Только Super Admin: кандидаты на слияние с этой учёткой.": "Faqat Super Admin: shu akkaunt bilan birlashtirishga nomzodlar.",
+    "Что привязано к учётке: карточка в кадрах и договоры": "Akkauntga nima bogʻlangan: kadrlar kartochkasi va shartnomalar",
+    "Предпросмотр слияния учёток": "Akkauntlarni birlashtirishni oldindan koʻrish",
+    "Только Super Admin. `user_id` — учётка, которая остаётся; `source_id` — дубликат. Показывает, сколько строк в каких таблицах перейдёт, какие поля скопируются, причины, по которым слить нельзя (`blockers`), и предупреждения. Ничего не меняет.": "Faqat Super Admin. `user_id` — qoladigan akkaunt; `source_id` — dublikat. Qaysi jadvallarda nechta qator oʻtishi, qaysi maydonlar nusxalanishi, birlashtirib boʻlmaslik sabablari (`blockers`) va ogohlantirishlarni koʻrsatadi. Hech narsani oʻzgartirmaydi.",
+    "Слить дубликат в учётку": "Dublikatni akkauntga birlashtirish",
+    "Только Super Admin. Всё, что ссылается на `source_id` (договоры, акты, карточка в кадрах, задачи, отчёты, заявки, подписи, права), переходит к `user_id` одной транзакцией; пустые поля учётки и привязка к YIA Portal берутся у дубликата; дубликат удаляется. Пишется в журнал действий с учётками.": "Faqat Super Admin. `source_id` ga bogʻlangan hamma narsa (shartnomalar, dalolatnomalar, kadrlar kartochkasi, vazifalar, hisobotlar, arizalar, imzolar, huquqlar) bitta tranzaksiyada `user_id` ga oʻtadi; akkauntning boʻsh maydonlari va YIA Portal bogʻlanishi dublikatdan olinadi; dublikat oʻchiriladi. Akkauntlar bilan amallar jurnaliga yoziladi.",
+    "Учётка-дубликат: её данные переходят, сама она удаляется.": "Dublikat akkaunt: maʼlumotlari oʻtadi, oʻzi oʻchiriladi.",
+    "Журнал действий с учёткой": "Akkaunt bilan amallar jurnali",
+    "Только Super Admin: создание, правка, роль, статус, удаление, слияние.": "Faqat Super Admin: yaratish, tahrirlash, rol, holat, oʻchirish, birlashtirish.",
+    "Оформить на эту учётку (из `possible_duplicates`): договор и карточка привязываются к ней, ПИНФЛ карточки — как у учётки. Так опечатка в ПИНФЛ договора не создаёт вторую учётку.": "Shu akkauntga rasmiylashtirish (`possible_duplicates` dan): shartnoma va kartochka unga bogʻlanadi, kartochka JShShIR — akkauntnikidek. Shunda shartnomadagi JShShIR xatosi ikkinchi akkaunt yaratmaydi.",
+    "Похожая учётка найдена, но это другой человек: всё равно создать новую. Без флага при сильном совпадении — 409 `contractor_possible_duplicate`.": "Oʻxshash akkaunt topildi, lekin bu boshqa shaxs: baribir yangisini yaratish. Bayroqsiz kuchli moslikda — 409 `contractor_possible_duplicate`.",
+    "Сменить роль исполнителя с действующим договором (он потеряет доступ к своим актам). Без флага — 409 `hr_role_active_contract`.": "Amaldagi shartnomasi bor ijrochining rolini almashtirish (u oʻz dalolatnomalariga kirish huquqini yoʻqotadi). Bayroqsiz — 409 `hr_role_active_contract`.",
+}
+
+UZ.update(IDENTITY_UZ)

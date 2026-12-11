@@ -339,3 +339,10 @@ class EmployeeRoleAssignDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     role_id: int | None = Field(description="Роль на платформе; `null` — отозвать роль.")
+    force: bool = Field(
+        default=False,
+        description=(
+            "Сменить роль исполнителя с действующим договором (он потеряет доступ к своим "
+            "актам). Без флага — 409 `hr_role_active_contract`."
+        ),
+    )

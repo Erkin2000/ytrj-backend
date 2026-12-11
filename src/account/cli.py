@@ -96,6 +96,49 @@ async def set_password(username: str, password: str) -> None:
     print(f"Пароль пользователя {username} обновлён.")
 
 
+def _mask(pinfl: str) -> str:
+    return f"{pinfl[:7]}****{pinfl[-3:]}" if len(pinfl) == 14 else pinfl
+
+
+async def pinfl_audit(show: int) -> None:
+    """Только чтение: сколько сохранённых ПИНФЛ не проходит проверку контрольной цифры.
+
+    ПИНФЛ заявителей приходят с портала: если их почти все проходят, алгоритм верный,
+    и строгую проверку (PINFL_CHECKSUM=strict) можно включать."""
+    from sqlalchemy import text
+
+    from src.common.validators import is_valid_pinfl
+
+    queries = {
+        "users (portal applicants)": (
+            "SELECT u.id, u.username, u.pinfl FROM users u JOIN roles r ON r.id = u.role_id "
+            "WHERE u.pinfl IS NOT NULL AND r.code = 'APPLICANT'"
+        ),
+        "users (staff, contractors)": (
+            "SELECT u.id, u.username, u.pinfl FROM users u LEFT JOIN roles r ON r.id = u.role_id "
+            "WHERE u.pinfl IS NOT NULL AND (r.code IS NULL OR r.code <> 'APPLICANT')"
+        ),
+        "hr_employees": "SELECT id, full_name, pinfl FROM hr_employees WHERE pinfl IS NOT NULL",
+        "applications": (
+            "SELECT id, applicant_pinfl AS name, applicant_pinfl FROM applications "
+            "WHERE applicant_pinfl IS NOT NULL"
+        ),
+    }
+    async with async_session_maker_null_pool() as session:
+        for title, sql in queries.items():
+            try:
+                rows = (await session.execute(text(sql))).all()
+            except Exception as exc:  # noqa: BLE001 — таблицы может не быть
+                await session.rollback()
+                print(f"{title}: skipped ({type(exc).__name__})")
+                continue
+            bad = [row for row in rows if not is_valid_pinfl(row[2])]
+            print(f"{title}: {len(rows)} checked, {len(bad)} invalid")
+            for row in bad[:show]:
+                label = row[1] if title != "applications" else ""
+                print(f"  #{row[0]} {label} {_mask(row[2])}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m src.account.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -110,7 +153,15 @@ def main() -> None:
     set_password_parser = commands.add_parser("set-password")
     set_password_parser.add_argument("username")
 
+    audit_parser = commands.add_parser(
+        "pinfl-audit", help="только чтение: ПИНФЛ с неверной контрольной цифрой"
+    )
+    audit_parser.add_argument("--show", type=int, default=50, help="сколько строк вывести")
+
     args = parser.parse_args()
+    if args.command == "pinfl-audit":
+        asyncio.run(pinfl_audit(args.show))
+        return
     password = read_password()
 
     if args.command == "create-superuser":

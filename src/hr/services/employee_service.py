@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import UploadFile
+from sqlalchemy import select
 
 from src.account.models.user_model import UserORM
 from src.account.schemas.user_schema import (
@@ -12,9 +13,11 @@ from src.account.schemas.user_schema import (
     UserRoleAssignDTO,
 )
 from src.account.services.user_service import UserService
+from src.act.enums import ContractStatus
 from src.act.models.act_model import ContractORM
 from src.common.responses.exceptions import (
     HrContractNotFoundException,
+    HrContractOwnerMismatchException,
     HrDepartmentNotFoundException,
     HrEmployeeFileNotFoundException,
     HrEmployeeNotFoundException,
@@ -24,7 +27,9 @@ from src.common.responses.exceptions import (
     HrEmployeeUserTakenException,
     HrInvalidFileException,
     HrPositionNotFoundException,
+    HrRoleActiveContractException,
 )
+from src.common.validators import ensure_valid_pinfl
 from src.hr.enums import EmployeeFileCategory, EmployeeKind, EmployeeStatus, HrAuditAction
 from src.hr.mappers import HrAuditLogMapper, HrEmployeeFileMapper, HrEmployeeMapper
 from src.hr.models.hr_model import (
@@ -47,7 +52,7 @@ from src.hr.schemas.hr_schema import (
 )
 from src.hr.services import crypto
 from src.hr.storage import IMAGE_TYPES, HrFileStorage, read_checked
-from src.rbac.permissions import Action, Module, permission_code
+from src.rbac.permissions import Action, Module, RoleCode, permission_code
 from src.utils.base_service import BaseService
 
 ENTITY = "employee"
@@ -162,8 +167,29 @@ class HrEmployeeService(BaseService):
         await self.db.commit()
         await self.storage.delete_employee_dir(employee_id)
 
+    async def _ensure_not_active_contractor(self, user_id: int, role_id: int | None) -> None:
+        """Исполнитель с действующим договором без роли Ijrochi теряет доступ к своим актам."""
+        target = await self.db.user.get_orm_by_id(user_id)
+        if target is None or target.role is None or target.role.code != RoleCode.CONTRACTOR:
+            return
+        if role_id == target.role_id:
+            return
+        active = await self.db.session.scalar(
+            select(ContractORM.id).where(
+                ContractORM.contractor_id == user_id,
+                ContractORM.status == ContractStatus.ACTIVE,
+            )
+        )
+        if active is not None:
+            raise HrRoleActiveContractException()
+
     async def assign_role(
-        self, user: CurrentUserDTO, employee_id: int, role_id: int | None, ip: str | None = None
+        self,
+        user: CurrentUserDTO,
+        employee_id: int,
+        role_id: int | None,
+        ip: str | None = None,
+        force: bool = False,
     ) -> EmployeeDTO:
         """Роль на платформе выдаётся учётке сотрудника. Учётка — привязанная, иначе
         найденная по ПИНФЛ, иначе новая (вход через YIA Portal по ПИНФЛ). Права на
@@ -184,6 +210,8 @@ class HrEmployeeService(BaseService):
                 if other is not None and other.id != employee.id:
                     raise HrEmployeeUserTakenException()
                 user_id = existing.id
+                if not force:
+                    await self._ensure_not_active_contractor(user_id, role_id)
             else:
                 created = await users.add_user(
                     UserRequestAddDTO(
@@ -201,6 +229,8 @@ class HrEmployeeService(BaseService):
                 await self.db.commit()
                 return await self.get_detail(employee_id)
             employee.user_id = user_id
+        elif not force:
+            await self._ensure_not_active_contractor(user_id, role_id)
 
         employee.updated_by_id = user.id
         self._audit(user, HrAuditAction.EMPLOYEE_UPDATE, employee_id, ip, "role")
@@ -235,11 +265,19 @@ class HrEmployeeService(BaseService):
             await session.get(HrPositionORM, values["position_id"]) is None
         ):
             raise HrPositionNotFoundException()
-        if values.get("contract_id") is not None and (
-            await session.get(ContractORM, values["contract_id"]) is None
-        ):
-            raise HrContractNotFoundException()
+        if values.get("contract_id") is not None:
+            contract = await session.get(ContractORM, values["contract_id"])
+            if contract is None:
+                raise HrContractNotFoundException()
+            # Договор карточки — договор её учётки: иначе исполнитель не увидит его у себя.
+            card_user = values.get("user_id", employee.user_id if employee else None)
+            if contract.contractor_id is not None:
+                if card_user is None:
+                    values["user_id"] = contract.contractor_id
+                elif card_user != contract.contractor_id:
+                    raise HrContractOwnerMismatchException()
         if values.get("pinfl"):
+            ensure_valid_pinfl(values["pinfl"], employee.pinfl if employee else None)
             other = await self.db.hr_employee.get_by_pinfl(values["pinfl"])
             if other is not None and (employee is None or other.id != employee.id):
                 raise HrEmployeePinflTakenException()

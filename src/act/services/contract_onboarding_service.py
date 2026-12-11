@@ -12,9 +12,10 @@ from datetime import date
 from fastapi import UploadFile
 from sqlalchemy import select
 
-from src.account.models.user_model import UserStatus
+from src.account.models.user_audit_model import UserAuditAction, UserAuditLogORM
+from src.account.models.user_model import UserORM, UserStatus
 from src.account.schemas.user_schema import CurrentUserDTO, UserAddDTO
-from src.account.services.user_service import UserService
+from src.account.services.identity_match_service import IdentityMatchService
 from src.act.contract_docx import (
     ContractDocData,
     ContractTask,
@@ -34,13 +35,20 @@ from src.common.responses.exceptions import (
     ContractDatesException,
     ContractDocxInvalidException,
     ContractNumberTakenException,
+    ContractorPinflApplicantException,
     ContractorPinflStaffException,
+    ContractorPossibleDuplicateException,
+    PinflAlreadyExistsException,
+    UserNotFoundException,
 )
+from src.common.validators import ensure_valid_pinfl, is_valid_pinfl
 from src.hr.enums import EmployeeKind, EmployeeStatus, HrAuditAction
 from src.hr.models.hr_model import HrAuditLogORM, HrEmployeeORM, HrEmployeePassportORM
 from src.hr.services import crypto
+from src.rbac.access import effective_permissions, role_ceiling
 from src.rbac.models.role_model import RoleORM
 from src.rbac.permissions import RoleCode
+from src.rbac.services.permission_service import PermissionService
 from src.utils.base_service import BaseService
 
 DOCX_MAX_BYTES = 5 * 1024 * 1024
@@ -84,11 +92,76 @@ class ContractOnboardingService(BaseService):
         if not result.tasks:
             result.missing.append("tasks")
         if result.pinfl:
+            result.pinfl_valid = is_valid_pinfl(result.pinfl)
             user = await self.db.user.get_orm_by_pinfl(result.pinfl)
             employee = await self.db.hr_employee.get_by_pinfl(result.pinfl)
             result.existing_user_id = user.id if user else None
             result.existing_employee_id = employee.id if employee else None
+        if result.existing_user_id is None and (result.pinfl or result.full_name):
+            result.possible_duplicates = await IdentityMatchService(self.db).find_similar(
+                pinfl=result.pinfl, full_name=result.full_name, phone=result.phone
+            )
         return result
+
+    # ---------- учётка исполнителя ----------
+
+    async def _contractor_role(self) -> RoleORM:
+        role = await self.db.session.scalar(
+            select(RoleORM).where(RoleORM.code == RoleCode.CONTRACTOR)
+        )
+        if role is None:
+            raise ContractorPinflStaffException("The Contractor role is missing")
+        return role
+
+    @staticmethod
+    def _ensure_contractor(user: UserORM) -> None:
+        if user.role is not None and user.role.code == RoleCode.CONTRACTOR:
+            return
+        if user.role is not None and user.role.code == RoleCode.APPLICANT:
+            raise ContractorPinflApplicantException()
+        raise ContractorPinflStaffException()
+
+    async def _grant_contractor_access(self, user_id: int, role: RoleORM) -> None:
+        """Все права роли Ijrochi, если своих прав на акты у исполнителя нет.
+
+        Права роли выдаются целиком, а не в пределах прав того, кто регистрирует: у кадровика
+        или оператора нет acts.*, и иначе исполнитель остался бы без доступа к своим актам."""
+        user = await self.db.session.get(UserORM, user_id, populate_existing=True)
+        ceiling = role_ceiling(role)
+        if effective_permissions(user) & ceiling:
+            return
+        ids = await PermissionService(self.db).get_permission_ids(sorted(ceiling))
+        await self.db.permission.set_user_permissions(user_id, ids)
+
+    async def _resolve_contractor(
+        self, data: ContractOnboardDTO, role: RoleORM
+    ) -> tuple[UserORM | None, str]:
+        """Учётка исполнителя (или None — создать новую) и ПИНФЛ, на который всё оформить."""
+        if data.existing_user_id is not None:
+            user = await self.db.user.get_orm_by_id(data.existing_user_id)
+            if user is None:
+                raise UserNotFoundException()
+            self._ensure_contractor(user)
+            if not user.pinfl:
+                # Учётке без ПИНФЛ — ПИНФЛ из договора, если он верный и свободен.
+                ensure_valid_pinfl(data.pinfl)
+                if await self.db.user.get_orm_by_pinfl(data.pinfl) is not None:
+                    raise PinflAlreadyExistsException()
+                user.pinfl = data.pinfl
+            return user, user.pinfl
+
+        ensure_valid_pinfl(data.pinfl)
+        user = await self.db.user.get_orm_by_pinfl(data.pinfl)
+        if user is not None:
+            self._ensure_contractor(user)
+            return user, data.pinfl
+        if not data.confirm_new:
+            similar = await IdentityMatchService(self.db).find_similar(
+                pinfl=data.pinfl, full_name=data.full_name, phone=data.phone
+            )
+            if any(match.strong for match in similar):
+                raise ContractorPossibleDuplicateException()
+        return None, data.pinfl
 
     # ---------- исполнитель + договор ----------
 
@@ -102,34 +175,37 @@ class ContractOnboardingService(BaseService):
         contracts = ContractService(self.db)
         approver = await contracts._approver(data.approver_id)
 
-        # 1. Учётка исполнителя: та же по ПИНФЛ или новая с ролью CONTRACTOR.
-        role = await self.db.session.scalar(
-            select(RoleORM).where(RoleORM.code == RoleCode.CONTRACTOR)
-        )
-        if role is None:
-            raise ContractorPinflStaffException("The Contractor role is missing")
-        user = await self.db.user.get_orm_by_pinfl(data.pinfl)
+        # 1. Учётка исполнителя: выбранная похожая, та же по ПИНФЛ или новая с ролью CONTRACTOR.
+        role = await self._contractor_role()
+        user, pinfl = await self._resolve_contractor(data, role)
         user_created = user is None
         if user is not None:
-            if user.role is None or user.role.code != RoleCode.CONTRACTOR:
-                raise ContractorPinflStaffException()
             user_id = user.id
             if user.status != UserStatus.ACTIVE:
                 user.status = UserStatus.ACTIVE
         else:
-            users = UserService(self.db)
             added = await self.db.user.add(
                 UserAddDTO(
-                    username=f"ijrochi.{data.pinfl}",
+                    username=f"ijrochi.{pinfl}",
                     role_id=role.id,
                     full_name=data.full_name,
                     phone=data.phone,
-                    pinfl=data.pinfl,
+                    pinfl=pinfl,
                     gender=data.gender,
                 )
             )
             user_id = added.id
-            await users._set_permissions(user_id, actor, role, None)
+            self.db.session.add(
+                UserAuditLogORM(
+                    actor_id=actor.id,
+                    target_id=user_id,
+                    target_username=added.username,
+                    action=UserAuditAction.CREATE,
+                    details={"role": role.code, "pinfl": pinfl, "source": "contract_onboarding"},
+                )
+            )
+        await self.db.flush()
+        await self._grant_contractor_access(user_id, role)
 
         # 2. Договор.
         contract = ContractORM(
@@ -152,9 +228,10 @@ class ContractOnboardingService(BaseService):
         await self.db.flush()
 
         # 3. Карточка в кадрах (ФХШ) с паспортом, привязанная к учётке и договору.
-        employee = await self.db.hr_employee.get_by_pinfl(data.pinfl)
+        # Сначала карточка самой учётки: у неё ПИНФЛ мог быть набран иначе, чем в договоре.
+        employee = await self.db.hr_employee.get_by_user(user_id)
         if employee is None:
-            employee = await self.db.hr_employee.get_by_user(user_id)
+            employee = await self.db.hr_employee.get_by_pinfl(pinfl)
         employee_created = employee is None
         if employee is None:
             employee = HrEmployeeORM(
@@ -164,7 +241,7 @@ class ContractOnboardingService(BaseService):
             )
             self.db.session.add(employee)
         employee.full_name = data.full_name
-        employee.pinfl = data.pinfl
+        employee.pinfl = pinfl
         employee.phone = data.phone
         employee.address = data.address
         employee.gender = data.gender or employee.gender

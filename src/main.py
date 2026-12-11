@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from scalar_fastapi import OpenAPISource, get_scalar_api_reference
 
-from src.account.apis import user_api
+from src.account.apis import identity_api, user_api
 from src.act.apis import contract_api, fund_act_api, my_act_api, signing_settings_api
 from src.act.apis import verify_api as act_verify_api
 from src.admin.admin import setup_admin
@@ -313,6 +313,7 @@ API_PREFIX = settings.API_PREFIX
 
 app.include_router(auth_api.router, prefix=API_PREFIX)
 app.include_router(redirect_api.router, prefix=API_PREFIX)
+app.include_router(identity_api.router, prefix=API_PREFIX)
 app.include_router(user_api.router, prefix=API_PREFIX)
 app.include_router(role_api.router, prefix=API_PREFIX)
 app.include_router(permission_api.router, prefix=API_PREFIX)

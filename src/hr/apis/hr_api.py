@@ -303,7 +303,7 @@ async def assign_employee_role(
     employee_id: int, data: EmployeeRoleAssignDTO, db: DBDep, user: CurrentUserDep, request: Request
 ):
     employee = await HrEmployeeService(db).assign_role(
-        user, employee_id, data.role_id, client_ip(request)
+        user, employee_id, data.role_id, client_ip(request), force=data.force
     )
     return ResponseBuilder.success(data=employee, message="Role assigned.")
 

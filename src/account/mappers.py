@@ -25,6 +25,7 @@ def _base_fields(model: UserORM) -> dict:
         "id": model.id,
         "username": model.username,
         "full_name": model.full_name,
+        "pinfl": model.pinfl,
         "phone": model.phone,
         "email": model.email,
         "status": model.status,
@@ -65,7 +66,6 @@ class UserDataMapper(DataMapper):
         return UserDetailDTO(
             **_base_fields(model),
             passport_number=model.passport_number,
-            pinfl=model.pinfl,
             inn=model.inn,
             gender=model.gender,
             date_of_birth=model.date_of_birth,
