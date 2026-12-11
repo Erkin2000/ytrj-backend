@@ -248,6 +248,27 @@ def test_contractor_role_is_staff(team):
     assert {"acts.create", "acts.read", "acts.update", "acts.delete"} <= set(me["permissions"])
 
 
+# ---------- дата акта ----------
+
+
+def test_act_date_follows_period_end(team):
+    contract = team.contract()
+    url = f"{MY}/{team.draft(contract['id'], period=('2026-10-23', '2026-11-23'))['id']}"
+
+    def change(**body):
+        r = team.c.patch(url, headers=team.contractor, json=body)
+        assert r.status_code == 200, r.text
+        return data(r)["act_date"]
+
+    assert change(period_to="2026-11-26") == "2026-11-26"
+    # Форма прислала период вместе с прежней датой акта.
+    assert change(period_to="2026-11-27", act_date="2026-11-26") == "2026-11-27"
+    # Дату задали отдельно — период её больше не меняет.
+    assert change(act_date="2026-12-01") == "2026-12-01"
+    assert change(period_to="2026-11-28") == "2026-12-01"
+    assert change(period_to="2026-11-29", act_date="2026-12-02") == "2026-12-02"
+
+
 # ---------- полный путь ----------
 
 

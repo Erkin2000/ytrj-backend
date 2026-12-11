@@ -252,6 +252,14 @@ class ActService(BaseService):
         period_to = values.get("period_to", act.period_to)
         if "period_from" in values or "period_to" in values:
             await self._check_period(act.contract, period_from, period_to, act.id)
+        # Дата акта по умолчанию — конец периода: пока её не задали отдельно, она идёт за ним.
+        # Форма может прислать и прежнюю дату вместе с новым периодом — это тоже «не меняли».
+        if (
+            period_to != act.period_to
+            and act.act_date == act.period_to
+            and values.get("act_date", act.act_date) == act.act_date
+        ):
+            values["act_date"] = period_to
         for key, value in values.items():
             setattr(act, key, value)
         await self.db.commit()
