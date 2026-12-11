@@ -71,10 +71,12 @@ class GoogleSheetsClient:
         self._token_expires_at = now + int(payload.get("expires_in", 3600))
         return self._token
 
-    async def batch_get(self, spreadsheet_id: str, ranges: list[str]) -> list[list[list[Any]]]:
+    async def batch_get(
+        self, spreadsheet_id: str, ranges: list[str], *, timeout: float | None = None
+    ) -> list[list[list[Any]]]:
         """Значения диапазонов (как в ячейках, без форматирования) в порядке `ranges`."""
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(timeout=timeout or self.timeout) as client:
                 token = await self._access_token(client)
                 response = await client.get(
                     f"{SHEETS_URL}/{spreadsheet_id}/values:batchGet",

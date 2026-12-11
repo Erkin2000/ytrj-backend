@@ -993,6 +993,11 @@ MONITORING_UZ: dict[str, str] = {
     "Карточка заёмщика «Кўмак»: договор, график, просрочка и платежи": "«Koʻmak» qarz oluvchisi kartochkasi: shartnoma, jadval, qarzdorlik va toʻlovlar",
     "`number` — номер строки «№» из таблицы (например, 100001).": "`number` — jadvaldagi «№» qator raqami (masalan, 100001).",
     "Вывод мониторинга (колонка Xulosa).": "Monitoring xulosasi (Xulosa ustuni).",
+    "График погашения: прогноз по месяцам, ближайшие сроки, просрочка, ошибки графика": "Toʻlov grafigi: oylar boʻyicha prognoz, yaqin muddatlar, qarzdorlik, grafikdagi xatolar",
+    "Лист grafik той же таблицы. Сроки — от даты отчёта таблицы. `available=false` — лист графика не прочитан, остальной мониторинг работает.": "Shu jadvaldagi grafik varagʻi. Muddatlar jadvaldagi hisobot sanasidan hisoblanadi. `available=false` — grafik varagʻi oʻqilmadi, qolgan monitoring ishlayveradi.",
+    "Месяцы графика: кому и сколько платить (ближайшие, просроченные, за период)": "Grafik oylari: kim qancha toʻlashi kerak (yaqin, muddati oʻtgan, davr boʻyicha)",
+    "Строка — месяц графика одного заёмщика. Ближайшие: `date_from`/`date_to` + `unpaid_only=true`; просрочка: `status=OVERDUE&sort=days_late_desc`. `totals` — по всему отфильтрованному списку, не только по странице.": "Qator — bitta qarz oluvchining grafikdagi bir oyi. Yaqin toʻlovlar: `date_from`/`date_to` + `unpaid_only=true`; qarzdorlik: `status=OVERDUE&sort=days_late_desc`. `totals` — faqat sahifa emas, butun filtrlangan roʻyxat boʻyicha.",
+    "График погашения заёмщика: все месяцы со статусом оплаты": "Qarz oluvchining toʻlov grafigi: barcha oylar toʻlov holati bilan",
 }
 
 YANGI_AVLOD_UZ: dict[str, str] = {
