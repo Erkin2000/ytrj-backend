@@ -165,6 +165,16 @@ def test_onboarding_rejects_typo_and_offers_existing_account(api, team, role_ids
     match = next(u for u in parsed["possible_duplicates"] if u["id"] == real["id"])
     assert match["strong"] and "PINFL_NEAR" in match["reasons"] and "NAME" in match["reasons"]
 
+    # То же для формы, заполненной вручную.
+    r = team.c.get(
+        f"{CONTRACTS}/onboard/similar",
+        headers=api.superadmin,
+        params={"pinfl": near, "full_name": name, "phone": "+998950760800"},
+    )
+    assert r.status_code == 200, r.text
+    assert any(u["id"] == real["id"] and u["strong"] for u in data(r))
+    assert team.c.get(f"{CONTRACTS}/onboard/similar", headers=team.contractor).status_code == 403
+
     # Оформить на найденную учётку: договор и карточка — на неё, ПИНФЛ карточки — её.
     payload = onboard_payload(api, team, name, near, existing_user_id=real["id"])
     r = team.c.post(f"{CONTRACTS}/onboard", headers=api.superadmin, json=payload)

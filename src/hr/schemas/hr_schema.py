@@ -164,6 +164,10 @@ class ContractShortDTO(BaseModel):
     start_date: date
     end_date: date
     status: str
+    contractor_id: int | None = Field(
+        default=None,
+        description="Учётка исполнителя по договору: должна совпадать с `user_id` карточки.",
+    )
 
 
 class EmployeeDTO(EmployeeListItemDTO):

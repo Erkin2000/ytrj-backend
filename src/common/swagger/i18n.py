@@ -1335,6 +1335,9 @@ IDENTITY_UZ: dict[str, str] = {
     "Оформить на эту учётку (из `possible_duplicates`): договор и карточка привязываются к ней, ПИНФЛ карточки — как у учётки. Так опечатка в ПИНФЛ договора не создаёт вторую учётку.": "Shu akkauntga rasmiylashtirish (`possible_duplicates` dan): shartnoma va kartochka unga bogʻlanadi, kartochka JShShIR — akkauntnikidek. Shunda shartnomadagi JShShIR xatosi ikkinchi akkaunt yaratmaydi.",
     "Похожая учётка найдена, но это другой человек: всё равно создать новую. Без флага при сильном совпадении — 409 `contractor_possible_duplicate`.": "Oʻxshash akkaunt topildi, lekin bu boshqa shaxs: baribir yangisini yaratish. Bayroqsiz kuchli moslikda — 409 `contractor_possible_duplicate`.",
     "Сменить роль исполнителя с действующим договором (он потеряет доступ к своим актам). Без флага — 409 `hr_role_active_contract`.": "Amaldagi shartnomasi bor ijrochining rolini almashtirish (u oʻz dalolatnomalariga kirish huquqini yoʻqotadi). Bayroqsiz — 409 `hr_role_active_contract`.",
+    "Учётка исполнителя по договору: должна совпадать с `user_id` карточки.": "Shartnoma boʻyicha ijrochi akkaunti: kartochkaning `user_id` siga mos kelishi kerak.",
+    "Похожие учётки перед регистрацией исполнителя": "Ijrochini roʻyxatdan oʻtkazishdan oldin oʻxshash akkauntlar",
+    "Учётки, которые могут принадлежать тому же человеку: тот же или близкий ПИНФЛ, та же фамилия и имя, тот же телефон. `strong` — почти наверняка тот же человек: тогда регистрация без `existing_user_id` или `confirm_new` вернёт 409.": "Shu shaxsga tegishli boʻlishi mumkin boʻlgan akkauntlar: bir xil yoki yaqin JShShIR, bir xil familiya va ism, bir xil telefon. `strong` — deyarli aniq oʻsha shaxs: unda `existing_user_id` yoki `confirm_new` siz roʻyxatdan oʻtkazish 409 qaytaradi.",
 }
 
 UZ.update(IDENTITY_UZ)

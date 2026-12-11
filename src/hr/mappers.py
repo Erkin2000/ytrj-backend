@@ -87,6 +87,7 @@ class HrEmployeeMapper(DataMapper):
                 start_date=contract.start_date,
                 end_date=contract.end_date,
                 status=str(contract.status),
+                contractor_id=contract.contractor_id,
             )
             if contract
             else None,
