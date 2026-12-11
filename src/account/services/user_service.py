@@ -1,7 +1,7 @@
 import asyncio
 
 from src.account.mappers import UserDataMapper
-from src.account.models.user_model import UserORM, UserStatus
+from src.account.models.user_model import CouncilLoginMethod, UserORM, UserStatus
 from src.account.schemas.user_schema import (
     CurrentUserDTO,
     GrantablePermissionsDTO,
@@ -21,6 +21,11 @@ from src.common.responses.exceptions import (
     ApplicantRoleNotAssignableException,
     BankNotFoundException,
     BankScopeRequiredException,
+    CouncilLoginMethodForbiddenException,
+    CouncilLoginMethodRoleException,
+    CouncilPasswordChangeForbiddenException,
+    CouncilPasswordRequiredException,
+    CouncilPinflRequiredException,
     DirectionAdminRoleException,
     PermissionDeniedException,
     PermissionsNotGrantableException,
@@ -113,6 +118,34 @@ class UserService(BaseService):
                 raise AdminManagementException()
             if role is None or role.code not in DIRECTION_ROLES:
                 raise DirectionAdminRoleException()
+
+    @staticmethod
+    def _council_login_method(
+        actor: CurrentUserDTO,
+        role: RoleORM | None,
+        requested: CouncilLoginMethod | None,
+        current: CouncilLoginMethod = CouncilLoginMethod.EIMZO,
+    ) -> CouncilLoginMethod:
+        """Итоговый способ входа. Меняет его только Super Admin; вне роли члена Совета
+        он сбрасывается, чтобы вход по паролю не вернулся вместе с ролью."""
+        if role is None or role.code != RoleCode.COUNCIL_MEMBER:
+            if requested is not None:
+                raise CouncilLoginMethodRoleException()
+            return CouncilLoginMethod.EIMZO
+        if requested is None or requested == current:
+            return current
+        if not actor.is_superuser:
+            raise CouncilLoginMethodForbiddenException()
+        return requested
+
+    @staticmethod
+    def _check_council_credentials(
+        method: CouncilLoginMethod, has_password: bool, has_pinfl: bool
+    ) -> None:
+        if method == CouncilLoginMethod.PASSWORD and not has_password:
+            raise CouncilPasswordRequiredException()
+        if method == CouncilLoginMethod.EIMZO and not has_pinfl:
+            raise CouncilPinflRequiredException()
 
     @staticmethod
     def _grantable(actor: CurrentUserDTO, role: RoleORM) -> set[str]:
@@ -216,6 +249,9 @@ class UserService(BaseService):
         role = await self._get_role(role_id)
         await self._validate_role_and_scope(role, bank_id)
         self._check_admin_assignment(actor, role, data.is_direction_admin)
+        login_method = self._council_login_method(actor, role, data.council_login_method)
+        if role.code == RoleCode.COUNCIL_MEMBER:
+            self._check_council_credentials(login_method, bool(data.password), bool(data.pinfl))
 
         hashed_password = (
             await asyncio.to_thread(hash_password, data.password) if data.password else None
@@ -223,7 +259,16 @@ class UserService(BaseService):
 
         user = await self.db.user.add(
             UserAddDTO(
-                **data.model_dump(exclude={"password", "permissions", "role_id", "bank_id"}),
+                **data.model_dump(
+                    exclude={
+                        "password",
+                        "permissions",
+                        "role_id",
+                        "bank_id",
+                        "council_login_method",
+                    }
+                ),
+                council_login_method=login_method,
                 role_id=role_id,
                 bank_id=bank_id,
                 hashed_password=hashed_password,
@@ -265,6 +310,25 @@ class UserService(BaseService):
         if is_admin != target.is_direction_admin or role_id != target.role_id:
             self._check_admin_assignment(actor, role, bool(is_admin))
 
+        login_method = self._council_login_method(
+            actor, role, data.council_login_method, target.council_login_method
+        )
+        if data.council_login_method is not None:
+            self._check_council_credentials(
+                login_method,
+                has_password=bool(data.password or target.hashed_password),
+                has_pinfl=bool(update_data.get("pinfl", target.pinfl)),
+            )
+        # Этим паролем член Совета голосует без ЭЦП: сменивший его мог бы проголосовать за него.
+        if (
+            data.password
+            and not actor.is_superuser
+            and CouncilLoginMethod.PASSWORD in (login_method, target.council_login_method)
+        ):
+            raise CouncilPasswordChangeForbiddenException()
+        login_method_changed = login_method != target.council_login_method
+        update_data["council_login_method"] = login_method
+
         role_changed = role_id != target.role_id
         update_dto = UserUpdateDTO(**update_data)
         if data.password:
@@ -275,7 +339,7 @@ class UserService(BaseService):
         if data.permissions is not None or role_changed:
             await self._set_permissions(user_id, actor, role, data.permissions)
 
-        if data.password or pinfl_changed:
+        if data.password or pinfl_changed or login_method_changed:
             await self.db.refresh_token.delete(user_id=user_id)
 
         await self.db.commit()
@@ -316,7 +380,14 @@ class UserService(BaseService):
         self._check_admin_assignment(actor, role, keep_admin)
 
         await self.db.user.edit(
-            UserUpdateDTO(role_id=data.role_id, bank_id=bank_id, is_direction_admin=keep_admin),
+            UserUpdateDTO(
+                role_id=data.role_id,
+                bank_id=bank_id,
+                is_direction_admin=keep_admin,
+                council_login_method=self._council_login_method(
+                    actor, role, None, target.council_login_method
+                ),
+            ),
             exclude_unset=True,
             id=user_id,
         )

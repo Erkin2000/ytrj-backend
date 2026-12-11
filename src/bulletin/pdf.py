@@ -15,6 +15,7 @@ import qrcode
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
+from src.account.models.user_model import CouncilLoginMethod
 from src.bulletin.enums import DECISION_NAMES, TASHKENT_TZ, BulletinStatus
 from src.bulletin.mappers import member_status, verify_url
 from src.bulletin.models.bulletin_model import BulletinORM
@@ -230,7 +231,11 @@ def render_bulletin_pdf(bulletin: BulletinORM, now: datetime) -> bytes:
                 )
                 if s.signed_at is not None:
                     decision = DECISION_NAMES.get(s.decision, "—") if s.decision else "—"
-                    certificate = s.cert_serial_number or "—"
+                    certificate = (
+                        "Без ЭЦП (вход по паролю)"
+                        if s.sign_method == CouncilLoginMethod.PASSWORD
+                        else s.cert_serial_number or "—"
+                    )
                 else:
                     decision = MEMBER_STATUS_NAMES.get(
                         member_status(bulletin, s, now).value, "Не подписал"

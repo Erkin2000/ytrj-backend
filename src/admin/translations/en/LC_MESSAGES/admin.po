@@ -1012,8 +1012,8 @@ msgstr "file"
 msgid "до"
 msgstr "until"
 
-msgid "Получатели определяются при отправке: все активные члены Совета с ПИНФЛ."
-msgstr "Recipients are fixed when the bulletin is sent: all active council members with a PINFL."
+msgid "Получатели определяются при отправке: все активные члены Совета с ПИНФЛ или со входом по паролю."
+msgstr "Recipients are fixed when the bulletin is sent: all active council members with a PINFL or password sign-in."
 
 msgid "Не связан с заявкой"
 msgstr "Not linked to an application"
@@ -1089,14 +1089,38 @@ msgstr "Returned from the council to the Fund"
 
 # ===================== User password =====================
 
-msgid "Для входа по логину и паролю. При редактировании оставьте пустым, чтобы не менять. Заявителю и члену Совета пароль не задаётся."
-msgstr "For login with username and password. Leave empty when editing to keep it unchanged. Applicants and council members get no password."
+msgid "Для входа по логину и паролю. При редактировании оставьте пустым, чтобы не менять. Заявителю и члену Совета с ключом ЭЦП пароль не задаётся."
+msgstr "For login with username and password. Leave empty when editing to keep it unchanged. Applicants and council members with an E-IMZO key get no password."
 
 msgid "Заявитель входит только через YIA Portal — пароль не задаётся"
 msgstr "Applicants sign in only via YIA Portal — no password is set"
 
-msgid "Член Совета входит только ключом E-IMZO — пароль не задаётся"
-msgstr "Council members sign in only with an E-IMZO key — no password is set"
+msgid "Пароль не задаётся: для члена Совета выбран вход ключом ЭЦП (E-IMZO)"
+msgstr "No password is set: E-IMZO key sign-in is selected for this council member"
 
 msgid "Срок подписания истёк"
 msgstr "Signing deadline passed"
+
+msgid "Вход члена Совета"
+msgstr "Council member sign-in"
+
+msgid "Ключ ЭЦП (E-IMZO)"
+msgstr "E-IMZO key"
+
+msgid "Логин и пароль"
+msgstr "Username and password"
+
+msgid "Только для роли «Член Совета»: для ключа ЭЦП нужен ПИНФЛ, для логина — пароль. Со входом по паролю член Совета голосует по бюллетеням без ЭЦП."
+msgstr "Only for the Council Member role: the E-IMZO key needs a PINFL, username sign-in needs a password. With password sign-in the member votes on bulletins without a digital signature."
+
+msgid "Для входа члена Совета по логину задайте пароль"
+msgstr "Set a password for a council member who signs in with a username"
+
+msgid "Для входа члена Совета ключом ЭЦП укажите ПИНФЛ"
+msgstr "Enter the PINFL for a council member who signs in with an E-IMZO key"
+
+msgid "Без ЭЦП"
+msgstr "Without digital signature"
+
+msgid "Способ подписи"
+msgstr "Signing method"

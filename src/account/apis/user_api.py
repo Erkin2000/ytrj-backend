@@ -121,14 +121,18 @@ async def get_user(user_id: int, db: DBDep, actor: ReadAdmin):
     status_code=201,
     summary="Создание сотрудника (роль + ПИНФЛ для входа через YIA Portal и/или пароль)",
     description=(
-        "Сотрудник Фонда, банка или Совета входит через YIA Portal: при входе он "
+        "Сотрудник Фонда или банка входит через YIA Portal: при входе он "
         "находится по `pinfl` и попадает в кабинет своей роли. `password` нужен только "
         "для входа по логину и паролю; хотя бы одно из полей обязательно. "
         "Смена `pinfl` снимает привязку к учётке портала и закрывает сессии.\n\n"
         "**Админ направления** создаёт сотрудников только своего направления: роль "
         "(и банк) подставляются его собственные, `permissions` — только из его прав. "
         "Без `permissions` выдаются все права, которые создающий может выдать для роли. "
-        "`is_direction_admin` назначает только Super Admin."
+        "`is_direction_admin` назначает только Super Admin.\n\n"
+        "**Член Совета** через YIA Portal не входит. Super Admin выбирает способ входа в "
+        "`council_login_method`: `EIMZO` (по умолчанию, нужен `pinfl`) или `PASSWORD` (нужен "
+        "`password`). С `PASSWORD` он голосует по бюллетеням без ЭЦП, а его пароль меняет "
+        "только Super Admin."
     ),
     responses={
         201: success_example(USER_EXAMPLE, "User created successfully."),

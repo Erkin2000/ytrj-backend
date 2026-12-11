@@ -35,6 +35,11 @@ def _base_fields(model: UserORM) -> dict:
         "has_password": model.hashed_password is not None,
         "sso_linked": model.sso_sub is not None,
         "is_direction_admin": model.is_direction_admin,
+        "council_login_method": (
+            model.council_login_method
+            if model.role is not None and model.role.code == RoleCode.COUNCIL_MEMBER
+            else None
+        ),
         "last_login_at": model.last_login_at,
         "created_at": model.created_at,
     }

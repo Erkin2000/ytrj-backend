@@ -1207,8 +1207,8 @@ msgstr "fayl"
 msgid "до"
 msgstr "gacha"
 
-msgid "Получатели определяются при отправке: все активные члены Совета с ПИНФЛ."
-msgstr "Qabul qiluvchilar yuborishda aniqlanadi: JShShIRga ega barcha faol Kengash aʼzolari."
+msgid "Получатели определяются при отправке: все активные члены Совета с ПИНФЛ или со входом по паролю."
+msgstr "Qabul qiluvchilar yuborishda aniqlanadi: JShShIRga ega yoki parol bilan kiradigan barcha faol Kengash aʼzolari."
 
 msgid "Не связан с заявкой"
 msgstr "Arizaga bogʻlanmagan"
@@ -1284,14 +1284,38 @@ msgstr "Kengashdan Jamgʻarmaga qaytarilgan"
 
 # ===================== User password =====================
 
-msgid "Для входа по логину и паролю. При редактировании оставьте пустым, чтобы не менять. Заявителю и члену Совета пароль не задаётся."
-msgstr "Login va parol bilan kirish uchun. Tahrirlashda o‘zgartirmaslik uchun bo‘sh qoldiring. Ariza beruvchi va Kengash aʼzosiga parol berilmaydi."
+msgid "Для входа по логину и паролю. При редактировании оставьте пустым, чтобы не менять. Заявителю и члену Совета с ключом ЭЦП пароль не задаётся."
+msgstr "Login va parol bilan kirish uchun. Tahrirlashda o‘zgartirmaslik uchun bo‘sh qoldiring. Ariza beruvchi va ERI kaliti bilan kiradigan Kengash aʼzosiga parol berilmaydi."
 
 msgid "Заявитель входит только через YIA Portal — пароль не задаётся"
 msgstr "Ariza beruvchi faqat YIA Portal orqali kiradi — parol berilmaydi"
 
-msgid "Член Совета входит только ключом E-IMZO — пароль не задаётся"
-msgstr "Kengash aʼzosi faqat E-IMZO kaliti bilan kiradi — parol berilmaydi"
+msgid "Пароль не задаётся: для члена Совета выбран вход ключом ЭЦП (E-IMZO)"
+msgstr "Parol berilmaydi: Kengash aʼzosi uchun ERI kaliti (E-IMZO) bilan kirish tanlangan"
 
 msgid "Срок подписания истёк"
 msgstr "Imzolash muddati tugagan"
+
+msgid "Вход члена Совета"
+msgstr "Kengash aʼzosining kirishi"
+
+msgid "Ключ ЭЦП (E-IMZO)"
+msgstr "ERI kaliti (E-IMZO)"
+
+msgid "Логин и пароль"
+msgstr "Login va parol"
+
+msgid "Только для роли «Член Совета»: для ключа ЭЦП нужен ПИНФЛ, для логина — пароль. Со входом по паролю член Совета голосует по бюллетеням без ЭЦП."
+msgstr "Faqat «Kengash aʼzosi» roli uchun: ERI kaliti uchun JShShIR, login uchun parol kerak. Parol bilan kiradigan Kengash aʼzosi byulletenlar boʻyicha ERIsiz ovoz beradi."
+
+msgid "Для входа члена Совета по логину задайте пароль"
+msgstr "Login bilan kiradigan Kengash aʼzosi uchun parol kiriting"
+
+msgid "Для входа члена Совета ключом ЭЦП укажите ПИНФЛ"
+msgstr "ERI kaliti bilan kiradigan Kengash aʼzosi uchun JShShIR kiriting"
+
+msgid "Без ЭЦП"
+msgstr "ERIsiz"
+
+msgid "Способ подписи"
+msgstr "Imzolash usuli"

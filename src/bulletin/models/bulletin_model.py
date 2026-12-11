@@ -1,4 +1,4 @@
-"""Бюллетень Совета: документ Фонда, который подписывают ЭЦП все активные члены Совета.
+"""Бюллетень Совета: документ Фонда, который подписывают все активные члены Совета.
 
 Бюллетень может ссылаться на заявку (тогда решения членов Совета по нему решают
 заявку: любое «Против» → COUNCIL_REJECTED, «Согласен» всех → COUNCIL_APPROVED и
@@ -6,7 +6,8 @@
 PDF или DOCX. `public_id` — неугадываемый идентификатор страницы проверки по QR.
 
 Получатели фиксируются при отправке строками `bulletin_signatures` (по одной на
-члена Совета): просмотр, решение, подпись и реквизиты сертификата E-IMZO.
+члена Совета): просмотр, решение, способ подписи (`sign_method`: ключ E-IMZO или
+вход по паролю — без ЭЦП) и реквизиты сертификата E-IMZO.
 Ф.И.О. члена копируется в строку, чтобы история подписи пережила удаление учётки.
 """
 
@@ -16,6 +17,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from src.account.models.user_model import CouncilLoginMethod
 from src.bulletin.enums import BulletinDecision, BulletinStatus
 from src.database import Base, TimestampMixin
 
@@ -106,6 +108,11 @@ class BulletinSignatureORM(Base):
     )
     comment: Mapped[str | None] = mapped_column(Text)
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Чем подтверждено решение; PASSWORD — без ЭЦП, сертификата нет. До подписи — NULL.
+    sign_method: Mapped[CouncilLoginMethod | None] = mapped_column(
+        Enum(CouncilLoginMethod, name="council_login_method")
+    )
 
     # Реквизиты сертификата E-IMZO, которым подписано решение.
     cert_pinfl: Mapped[str | None] = mapped_column(String(14))

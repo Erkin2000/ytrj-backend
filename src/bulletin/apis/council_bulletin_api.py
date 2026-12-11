@@ -21,6 +21,7 @@ from src.common.responses.exceptions import (
     BulletinNotViewedException,
     EimzoInvalidCodeException,
     EimzoSignerMismatchException,
+    ImpersonationForbiddenException,
 )
 from src.common.responses.response import ResponseBuilder
 from src.common.swagger.responses import (
@@ -152,9 +153,12 @@ async def get_pdf(bulletin_id: int, db: DBDep, user: CurrentUserDep):
 
 @router.post(
     "/{bulletin_id}/sign",
-    summary="Подписать бюллетень ключом E-IMZO: «Согласен» или «Против»",
+    summary="Подписать бюллетень: «Согласен» или «Против»",
     description=(
-        "Сначала откройте бюллетень и прикреплённый файл. Затем фронтенд открывает "
+        "Сначала откройте бюллетень и прикреплённый файл. Способ подписи — в "
+        "`my.sign_method`. `PASSWORD` (Super Admin выбрал вход по паролю): голос без ЭЦП, "
+        "достаточно `decision`, `code` не нужен; при входе Super Admin под пользователем — "
+        "403 `impersonation_forbidden`. `EIMZO`: фронтенд открывает "
         "страницу-мост E-IMZO (`GET /auth/eimzo/config`), член Совета подписывает своим "
         "ключом, и полученный `code` передаётся сюда вместе с решением. ПИНФЛ сертификата "
         "должен совпасть с ПИНФЛ члена Совета. Подписать можно один раз и до срока. "
@@ -190,7 +194,7 @@ async def get_pdf(bulletin_id: int, db: DBDep, user: CurrentUserDep):
             BulletinNotOpenForSigningException,
             EimzoInvalidCodeException,
         ),
-        403: error_examples(EimzoSignerMismatchException),
+        403: error_examples(EimzoSignerMismatchException, ImpersonationForbiddenException),
         **NOT_FOUND,
     },
 )

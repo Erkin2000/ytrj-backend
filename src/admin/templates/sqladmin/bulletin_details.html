@@ -81,7 +81,7 @@
             <td>{{ bulletin_decision_badge(sig.decision) }}{% if sig.comment %}<div class="small text-muted mt-1">{{ sig.comment }}</div>{% endif %}</td>
             <td>{{ fmt_dt(sig.signed_at) }}</td>
             <td class="small">{% if sig.signed_at %}
-              <a href="{{ url_for('admin:details', identity='bulletin-signature-orm', pk=sig.id) }}">{{ sig.cert_serial_number or "—" }}</a>
+              <a href="{{ url_for('admin:details', identity='bulletin-signature-orm', pk=sig.id) }}">{% if sig.sign_method and sig.sign_method.value == "PASSWORD" %}{{ _("Без ЭЦП") }}{% else %}{{ sig.cert_serial_number or "—" }}{% endif %}</a>
               <div class="text-muted">{{ sig.cert_full_name or "" }}{% if sig.cert_valid_to %} · {{ _("до") }} {{ sig.cert_valid_to }}{% endif %}</div>
               {% else %}—{% endif %}</td>
           </tr>
@@ -90,7 +90,7 @@
       </table>
     </div>
     {% else %}
-    <div class="card-body text-muted">{{ _("Получатели определяются при отправке: все активные члены Совета с ПИНФЛ.") }}</div>
+    <div class="card-body text-muted">{{ _("Получатели определяются при отправке: все активные члены Совета с ПИНФЛ или со входом по паролю.") }}</div>
     {% endif %}
   </div>
 </div>

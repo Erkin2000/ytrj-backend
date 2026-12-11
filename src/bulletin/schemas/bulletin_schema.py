@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from src.account.models.user_model import CouncilLoginMethod
 from src.application.enums import ApplicationStatus
 from src.application.schemas.application_schema import ActorDTO, ReasonStr
 from src.bulletin.enums import (
@@ -83,11 +84,12 @@ class BulletinCancelDTO(BaseModel):
 class BulletinSignDTO(BaseModel):
     decision: BulletinDecision = Field(description="`AGREE` — «Согласен», `AGAINST` — «Против».")
     comment: CommentStr | None = Field(default=None, description="Комментарий к решению.")
-    code: str = Field(
+    code: str | None = Field(
+        default=None,
         min_length=1,
         max_length=512,
         description=(
-            "Одноразовый code страницы-моста E-IMZO, полученный при подписании (60 секунд). "
+            "Обязателен, если `my.sign_method=EIMZO`; при `PASSWORD` не нужен. Одноразовый code страницы-моста E-IMZO, полученный при подписании (60 секунд). "
             "ПИНФЛ сертификата должен совпадать с ПИНФЛ члена Совета. "
             "При `EIMZO_MOCK=true` — `mock-<ПИНФЛ>`."
         ),
@@ -148,6 +150,10 @@ class BulletinSignatureDTO(BaseModel):
     comment: str | None = None
     signed_at: datetime | None = None
     certificate: CertificateDTO | None = None
+    sign_method: CouncilLoginMethod | None = Field(
+        default=None,
+        description="Чем подписано: `EIMZO` — ключом ЭЦП, `PASSWORD` — без ЭЦП; `null` — не подписано.",
+    )
     document_hash: str | None = None
 
 
@@ -191,6 +197,10 @@ class MySignatureDTO(BaseModel):
     comment: str | None = None
     signed_at: datetime | None = None
     certificate: CertificateDTO | None = None
+    sign_method: CouncilLoginMethod = Field(
+        description="Как подписывать (или чем уже подписано): `EIMZO` — ключом ЭЦП, нужен `code`; "
+        "`PASSWORD` — без ЭЦП, достаточно решения."
+    )
     can_sign: bool
     sign_blockers: list[str] = Field(
         description=(

@@ -23,6 +23,7 @@ from src.common.dependencies import (
     require_superuser,
 )
 from src.common.responses.exceptions import (
+    CouncilLoginViaPasswordException,
     EimzoInvalidCodeException,
     EimzoLoginNotAllowedException,
     UserBlockedException,
@@ -59,7 +60,7 @@ def _client_meta(request: Request) -> tuple[str | None, str | None]:
 
 @router.post(
     "/login",
-    summary="Вход по логину и паролю — Super Admin, Фонд и банк (не заявитель и не член Совета)",
+    summary="Вход по логину и паролю — сотрудники и члены Совета со входом по паролю (не заявитель)",
     responses={200: LOGIN_EXAMPLE, **COMMON_ERRORS},
 )
 async def login(data: LoginDTO, db: DBDep, request: Request):
@@ -347,15 +348,19 @@ async def eimzo_config():
     "/eimzo/login",
     summary="E-IMZO: вход члена Совета ключом ЭЦП (обмен code на токены)",
     description=(
-        "Единственный способ входа для роли «Член Совета»: вход через YIA Portal и по паролю "
-        "для неё закрыт (403 `council_login_via_eimzo`). Пользователь ищется по ПИНФЛ "
-        "сертификата и должен быть заранее заведён Super Admin с ролью «Член Совета»."
+        "Для членов Совета с `council_login_method=EIMZO`: вход по паролю для них закрыт "
+        "(403 `council_login_via_eimzo`). Если Super Admin выбрал `PASSWORD`, вход только через "
+        "`POST /auth/login`, а здесь — 403 `council_login_via_password`. Через YIA Portal члены "
+        "Совета не входят. Пользователь ищется по ПИНФЛ сертификата и должен быть заранее "
+        "заведён Super Admin с ролью «Член Совета»."
     ),
     responses={
         200: LOGIN_EXAMPLE,
         **COMMON_ERRORS,
         400: error_examples(EimzoInvalidCodeException),
-        403: error_examples(EimzoLoginNotAllowedException, UserBlockedException),
+        403: error_examples(
+            EimzoLoginNotAllowedException, CouncilLoginViaPasswordException, UserBlockedException
+        ),
     },
 )
 async def eimzo_login(data: EimzoLoginDTO, db: DBDep, request: Request):

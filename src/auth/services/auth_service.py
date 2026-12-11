@@ -3,7 +3,7 @@ import logging
 from datetime import UTC, datetime
 
 from src.account.mappers import UserDataMapper
-from src.account.models.user_model import UserORM, UserStatus
+from src.account.models.user_model import CouncilLoginMethod, UserORM, UserStatus
 from src.account.schemas.user_schema import (
     CurrentUserDTO,
     ImpersonationInfoDTO,
@@ -32,6 +32,7 @@ from src.auth.services.token_service import TokenService
 from src.common.responses.exceptions import (
     ApplicantLoginViaSSOException,
     CouncilLoginViaEimzoException,
+    CouncilLoginViaPasswordException,
     EimzoLoginNotAllowedException,
     ExpiredRefreshTokenException,
     ImpersonationEndedException,
@@ -111,8 +112,8 @@ class AuthService(BaseService):
         # Заявители входят только через YIA SSO; пароль — для внутренних ролей.
         if self._is_applicant(user):
             raise ApplicantLoginViaSSOException()
-        # Член Совета входит только ключом E-IMZO.
-        if self._is_council_member(user):
+        # Член Совета — только если Super Admin выбрал ему вход по паролю.
+        if self._is_council_member(user) and not self._council_uses_password(user):
             raise CouncilLoginViaEimzoException()
 
         if user.status != UserStatus.ACTIVE:
@@ -141,6 +142,10 @@ class AuthService(BaseService):
     @staticmethod
     def _is_council_member(user: UserORM) -> bool:
         return user.role is not None and user.role.code == RoleCode.COUNCIL_MEMBER
+
+    @staticmethod
+    def _council_uses_password(user: UserORM) -> bool:
+        return user.council_login_method == CouncilLoginMethod.PASSWORD
 
     async def refresh_tokens(
         self,
@@ -305,9 +310,12 @@ class AuthService(BaseService):
         # сотрудник (Фонд, банк, Совет) заранее заведён Super Admin по ПИНФЛ.
         user = await self._find_or_create_sso_user(profile)
 
-        # Член Совета входит только ключом E-IMZO (POST /auth/eimzo/login).
+        # Член Совета входит ключом E-IMZO или по паролю, но не через портал.
         if self._is_council_member(user):
+            uses_password = self._council_uses_password(user)
             await self.db.rollback()
+            if uses_password:
+                raise CouncilLoginViaPasswordException()
             raise CouncilLoginViaEimzoException()
 
         if user.status != UserStatus.ACTIVE:
@@ -339,6 +347,8 @@ class AuthService(BaseService):
         if user is None or not self._is_council_member(user):
             logger.info("E-IMZO sign-in refused: no council member with this PINFL")
             raise EimzoLoginNotAllowedException()
+        if self._council_uses_password(user):
+            raise CouncilLoginViaPasswordException()
         return user
 
     async def _find_or_create_sso_user(self, profile: SSOProfileDTO) -> UserORM:

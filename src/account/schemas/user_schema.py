@@ -12,7 +12,7 @@ from pydantic import (
     model_validator,
 )
 
-from src.account.models.user_model import Gender, UserStatus
+from src.account.models.user_model import CouncilLoginMethod, Gender, UserStatus
 from src.rbac.schemas.permission_schema import PermissionDTO
 from src.rbac.schemas.role_schema import RoleShortDTO
 
@@ -47,6 +47,10 @@ class UserDTO(BaseModel):
     has_password: bool = False
     sso_linked: bool = False
     is_direction_admin: bool = False
+    council_login_method: CouncilLoginMethod | None = Field(
+        default=None,
+        description="Способ входа члена Совета: `EIMZO` | `PASSWORD`; у остальных ролей — `null`.",
+    )
     last_login_at: datetime | None = None
     created_at: datetime | None = None
 
@@ -194,6 +198,13 @@ class UserRequestAddDTO(BaseModel):
     role_id: int | None = None
     permissions: list[str] | None = Field(default=None, examples=[["applications.read"]])
     is_direction_admin: bool = False
+    council_login_method: CouncilLoginMethod | None = Field(
+        default=None,
+        description="Только для роли «Член Совета»: `EIMZO` — вход ключом ЭЦП (нужен `pinfl`), "
+        "`PASSWORD` — по логину и паролю (нужен `password`). Выбирает Super Admin; "
+        "по умолчанию `EIMZO`.",
+        examples=["PASSWORD"],
+    )
     full_name: str | None = None
     phone: PhoneStr | None = None
     email: EmailStr | None = None
@@ -216,6 +227,13 @@ class UserRequestUpdateDTO(BaseModel):
     pinfl: PinflStr | None = None
     permissions: list[str] | None = None
     is_direction_admin: bool | None = None
+    council_login_method: CouncilLoginMethod | None = Field(
+        default=None,
+        description="Только для роли «Член Совета»: `EIMZO` — вход ключом ЭЦП (нужен `pinfl`), "
+        "`PASSWORD` — по логину и паролю (нужен `password`). Выбирает Super Admin; "
+        "по умолчанию `EIMZO`.",
+        examples=["PASSWORD"],
+    )
     role_id: int | None = None
     full_name: str | None = None
     phone: PhoneStr | None = None
@@ -242,6 +260,7 @@ class UserAddDTO(BaseModel):
     hashed_password: str | None = None
     role_id: int | None = None
     is_direction_admin: bool = False
+    council_login_method: CouncilLoginMethod = CouncilLoginMethod.EIMZO
     full_name: str | None = None
     phone: str | None = None
     email: str | None = None
@@ -261,6 +280,7 @@ class UserUpdateDTO(BaseModel):
     hashed_password: str | None = None
     role_id: int | None = None
     is_direction_admin: bool | None = None
+    council_login_method: CouncilLoginMethod | None = None
     full_name: str | None = None
     phone: str | None = None
     email: str | None = None
