@@ -484,3 +484,32 @@ def test_user_audit_and_pinfl_checksum(api, role_ids):
     # Список пользователей отдаёт ПИНФЛ (поиск по нему уже работал).
     r = c.get(USERS, headers=api.superadmin, params={"search": user["pinfl"]})
     assert [u["pinfl"] for u in data(r)["items"]] == [user["pinfl"]]
+
+
+def test_merge_skips_tables_missing_in_db(api, team, role_ids):
+    """Схема БД может отставать от моделей (в проде не было act_signing_settings)."""
+    from sqlalchemy import Column, ForeignKey, Integer, Table
+
+    from src.database import Base
+
+    ghost = Table(
+        "test_ghost_table_not_in_db",
+        Base.metadata,
+        Column("id", Integer, primary_key=True),
+        Column("user_id", Integer, ForeignKey("users.id")),
+    )
+    try:
+        name = f"{surname()} Ghost"
+        a = contractor(api, role_ids, name)
+        b = contractor(api, role_ids, name)
+        r = team.c.post(
+            f"{USERS}/{a['id']}/merge/preview", headers=api.superadmin, json={"source_id": b["id"]}
+        )
+        assert r.status_code == 200, r.text
+        assert "test_ghost_table_not_in_db" not in [t["table"] for t in data(r)["tables"]]
+        r = team.c.post(
+            f"{USERS}/{a['id']}/merge", headers=api.superadmin, json={"source_id": b["id"]}
+        )
+        assert r.status_code == 200, r.text
+    finally:
+        Base.metadata.remove(ghost)

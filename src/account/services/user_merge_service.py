@@ -8,7 +8,7 @@
 
 from dataclasses import dataclass, field
 
-from sqlalchemy import Column, Table, and_, delete, exists, func, select, update
+from sqlalchemy import Column, Table, and_, delete, exists, func, inspect, select, update
 
 import src.models  # noqa: F401  — все модели в реестре, чтобы обойти их внешние ключи
 from src.account.models.user_audit_model import UserAuditAction, UserAuditLogORM
@@ -106,6 +106,19 @@ class UserMergeService(BaseService):
             raise UserNotFoundException()
         return keep, source
 
+    async def _db_columns(self) -> dict[str, set[str]]:
+        """Таблицы и колонки, которые реально есть в БД: схема может отставать от моделей
+        (таблица модуля, чья миграция не применилась), и запрос к ней уронил бы слияние."""
+
+        def read(session) -> dict[str, set[str]]:
+            inspector = inspect(session.connection())
+            return {
+                name: {c["name"] for c in inspector.get_columns(name)}
+                for name in inspector.get_table_names()
+            }
+
+        return await self.db.session.run_sync(read)
+
     async def _count(self, stmt) -> int:
         return int(await self.db.session.scalar(stmt) or 0)
 
@@ -119,8 +132,9 @@ class UserMergeService(BaseService):
                 plan.blockers.append(BLOCK_SUPERUSER)
                 return plan
 
+        existing = await self._db_columns()
         for table, column in user_fk_columns():
-            if table.name in SKIP_TABLES:
+            if table.name in SKIP_TABLES or column.name not in existing.get(table.name, ()):
                 continue
             rows = await self._count(
                 select(func.count()).select_from(table).where(column == source.id)
@@ -129,6 +143,8 @@ class UserMergeService(BaseService):
                 continue
             dropped = 0
             for group in unique_groups(table, column):
+                if any(c.name not in existing[table.name] for c in group):
+                    continue
                 others = tuple(c for c in group if c is not column)
                 if not others:
                     keep_has = await self._count(
@@ -290,6 +306,8 @@ class UserMergeService(BaseService):
         )
 
     async def _merge_task_settings(self, source_id: int, keep_id: int):
+        if "task_settings" not in await self._db_columns():
+            return None
         row = await self.db.session.get(TaskSettingsORM, task_config.SETTINGS_ID)
         if row is None or not row.data:
             return None
