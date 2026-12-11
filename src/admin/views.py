@@ -11,11 +11,12 @@ from sqlalchemy.orm import selectinload
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import FileResponse
-from wtforms import PasswordField, validators
+from wtforms import PasswordField, SelectField, validators
 
-from src.account.models.user_model import UserORM, UserStatus
+from src.account.models.user_model import CouncilLoginMethod, UserORM, UserStatus
 from src.admin.i18n import _, _l, fmt_dt, fmt_money, fmt_size
 from src.admin.labels import (
+    COUNCIL_LOGIN_LABELS,
     DECISION_LABELS,
     DEMAND_STATUS_LABELS,
     PRODUCT_STATUS_LABELS,
@@ -105,6 +106,13 @@ def fmt_history_status(model, attribute) -> Markup:
 
 def fmt_user_status(model, attribute) -> Markup | str:
     return labeled_badge(USER_STATUS_LABELS, model.status)
+
+
+def fmt_council_login(model, attribute) -> Markup | str:
+    role = getattr(model, "role", None)
+    if role is None or role.code != RoleCode.COUNCIL_MEMBER:
+        return "—"
+    return labeled_badge(COUNCIL_LOGIN_LABELS, model.council_login_method)
 
 
 def fmt_role(model, attribute) -> Markup | str:
@@ -296,6 +304,7 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
         UserORM.region: "Регион",
         UserORM.sso_sub: "YIA SSO sub",
         UserORM.is_direction_admin: "Админ направления",
+        UserORM.council_login_method: "Вход члена Совета",
         UserORM.permissions: "Личные права",
         UserORM.last_login_at: "Последний вход",
         UserORM.created_at: "Создан",
@@ -309,6 +318,7 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
     }
     column_formatters_detail = {
         UserORM.is_direction_admin: fmt_bool,
+        UserORM.council_login_method: fmt_council_login,
         UserORM.status: fmt_user_status,
         UserORM.role: fmt_role,
         UserORM.gender: fmt_gender,
@@ -337,9 +347,19 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
                 validators=[validators.Optional(), validators.Length(min=8, max=128)],
                 description=_l(
                     "Для входа по логину и паролю. При редактировании оставьте пустым, "
-                    "чтобы не менять. Заявителю и члену Совета пароль не задаётся."
+                    "чтобы не менять. Заявителю и члену Совета с ключом ЭЦП пароль не задаётся."
                 ),
                 render_kw={"autocomplete": "new-password"},
+            )
+            council_login_method = SelectField(
+                _l("Вход члена Совета"),
+                choices=[(code, _l(label)) for code, (label, _c) in COUNCIL_LOGIN_LABELS.items()],
+                default=CouncilLoginMethod.EIMZO.value,
+                description=_l(
+                    "Только для роли «Член Совета»: для ключа ЭЦП нужен ПИНФЛ, для логина — пароль. "
+                    "Со входом по паролю член Совета голосует по бюллетеням без ЭЦП."
+                ),
+                render_kw={"class": "form-select"},
             )
 
         return UserForm
@@ -348,9 +368,11 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
         password = (data.pop("password", None) or "").strip()
         await self._check_direction_admin(data, model)
         await self._default_permissions(data, model, is_created)
+        if await self._check_council_login(data, model, is_created, password):
+            request.state.user_login_changed = True
         if password:
             await self._set_password(data, model, password)
-            request.state.user_password_changed = True
+            request.state.user_login_changed = True
 
         if "pinfl" not in data:
             return
@@ -371,8 +393,8 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
     async def after_model_change(
         self, data: dict, model, is_created: bool, request: Request
     ) -> None:
-        # Новый пароль завершает все сессии пользователя, как в API.
-        if is_created or not getattr(request.state, "user_password_changed", False):
+        # Новый пароль или способ входа завершает все сессии пользователя, как в API.
+        if is_created or not getattr(request.state, "user_login_changed", False):
             return
         async with async_session_maker() as session:
             await session.execute(
@@ -381,15 +403,50 @@ class UserAdmin(LocalizedLabelsMixin, ModelView, model=UserORM):
             await session.commit()
 
     @staticmethod
-    async def _set_password(data: dict, model, password: str) -> None:
+    async def _resolve_role(data: dict, model) -> RoleORM | None:
         role = data["role"] if "role" in data else getattr(model, "role", None)
-        if role is not None and not hasattr(role, "code"):
+        if not role:
+            return None
+        if not hasattr(role, "code"):
             async with async_session_maker() as session:
                 role = await session.get(RoleORM, int(role))
+        return role
+
+    @classmethod
+    async def _check_council_login(cls, data: dict, model, is_created: bool, password: str) -> bool:
+        """Способ входа члена Совета; True — у существующего пользователя он изменился."""
+        current = CouncilLoginMethod.EIMZO if is_created else model.council_login_method
+        role = await cls._resolve_role(data, model)
+        if role is None or role.code != RoleCode.COUNCIL_MEMBER:
+            # Вне роли Совета выбор не хранится: иначе вход по паролю вернулся бы с ролью.
+            data["council_login_method"] = CouncilLoginMethod.EIMZO
+            return current != CouncilLoginMethod.EIMZO
+
+        method = CouncilLoginMethod(data.get("council_login_method") or current)
+        data["council_login_method"] = method
+        changed = method != current
+        if method == CouncilLoginMethod.PASSWORD:
+            if not password and (is_created or not model.hashed_password):
+                raise ValueError(_("Для входа члена Совета по логину задайте пароль"))
+        elif is_created or changed:
+            pinfl = data["pinfl"] if "pinfl" in data else getattr(model, "pinfl", None)
+            if not (pinfl or "").strip():
+                raise ValueError(_("Для входа члена Совета ключом ЭЦП укажите ПИНФЛ"))
+        return changed
+
+    @classmethod
+    async def _set_password(cls, data: dict, model, password: str) -> None:
+        role = await cls._resolve_role(data, model)
         if role is not None and role.code == RoleCode.APPLICANT:
             raise ValueError(_("Заявитель входит только через YIA Portal — пароль не задаётся"))
-        if role is not None and role.code == RoleCode.COUNCIL_MEMBER:
-            raise ValueError(_("Член Совета входит только ключом E-IMZO — пароль не задаётся"))
+        if (
+            role is not None
+            and role.code == RoleCode.COUNCIL_MEMBER
+            and data["council_login_method"] != CouncilLoginMethod.PASSWORD
+        ):
+            raise ValueError(
+                _("Пароль не задаётся: для члена Совета выбран вход ключом ЭЦП (E-IMZO)")
+            )
         data["hashed_password"] = await asyncio.to_thread(hash_password, password)
 
     @staticmethod

@@ -278,6 +278,34 @@ class DirectionAdminRoleException(BadRequestException):
     field = "is_direction_admin"
 
 
+class CouncilLoginMethodRoleException(BadRequestException):
+    message = "Sign-in method can be chosen only for the COUNCIL_MEMBER role"
+    field = "council_login_method"
+
+
+class CouncilPasswordRequiredException(BadRequestException):
+    message = "Password is required for a council member who signs in with a password"
+    field = "password"
+
+
+class CouncilPinflRequiredException(BadRequestException):
+    message = "PINFL is required for a council member who signs in with an E-IMZO key"
+    field = "pinfl"
+
+
+class CouncilPasswordChangeForbiddenException(ForbiddenException):
+    message = (
+        "Only the Super Admin can change the password of a council member "
+        "who signs in with a password"
+    )
+    field = "password"
+
+
+class CouncilLoginMethodForbiddenException(ForbiddenException):
+    message = "Only the Super Admin can choose how a council member signs in"
+    field = "council_login_method"
+
+
 # ---------- заявки ----------
 
 
@@ -644,7 +672,12 @@ class EimzoLoginNotAllowedException(ForbiddenException):
 
 class CouncilLoginViaEimzoException(ForbiddenException):
     code = "council_login_via_eimzo"
-    message = "Council members sign in only with an E-IMZO key"
+    message = "This council member signs in only with an E-IMZO key"
+
+
+class CouncilLoginViaPasswordException(ForbiddenException):
+    code = "council_login_via_password"
+    message = "This council member signs in with a username and password"
 
 
 class EimzoSignerMismatchException(ForbiddenException):

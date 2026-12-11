@@ -72,8 +72,8 @@ UZ: dict[str, str] = {
     "Ошибка валидации.": "Validatsiya xatosi.",
     "Обязательное поле.": "Majburiy maydon.",
     # ---------- auth ----------
-    "Вход по логину и паролю — Super Admin, Фонд и банк (не заявитель и не член Совета)": (
-        "Login va parol bilan kirish — Super Admin, Jamgʻarma va bank (ariza beruvchi va Kengash aʼzosi emas)"
+    "Вход по логину и паролю — сотрудники и члены Совета со входом по паролю (не заявитель)": (
+        "Login va parol bilan kirish — xodimlar va parol bilan kiradigan Kengash aʼzolari (ariza beruvchi emas)"
     ),
     "Обновление пары токенов (ротация refresh-токена)": (
         "Token juftligini yangilash (refresh-token rotatsiyasi)"
@@ -137,14 +137,18 @@ UZ: dict[str, str] = {
     "Создание сотрудника (роль + ПИНФЛ для входа через YIA Portal и/или пароль)": (
         "Xodim yaratish (rol + YIA Portal orqali kirish uchun JShShIR va/yoki parol)"
     ),
-    "Сотрудник Фонда, банка или Совета входит через YIA Portal: при входе он "
+    "Сотрудник Фонда или банка входит через YIA Portal: при входе он "
     "находится по `pinfl` и попадает в кабинет своей роли. `password` нужен только "
     "для входа по логину и паролю; хотя бы одно из полей обязательно. "
     "Смена `pinfl` снимает привязку к учётке портала и закрывает сессии.\n\n"
     "**Админ направления** создаёт сотрудников только своего направления: роль "
     "(и банк) подставляются его собственные, `permissions` — только из его прав. "
     "Без `permissions` выдаются все права, которые создающий может выдать для роли. "
-    "`is_direction_admin` назначает только Super Admin.": "Jamgʻarma, bank yoki Kengash xodimi YIA Portal orqali kiradi: kirishda u `pinfl` boʻyicha topiladi va oʻz rolining kabinetiga yoʻnaltiriladi. `password` faqat login va parol bilan kirish uchun kerak; ulardan kamida bittasi majburiy. `pinfl` oʻzgartirilsa, portal hisobiga bogʻlanish bekor qilinadi va sessiyalar yopiladi.\n\n**Yoʻnalish administratori** faqat oʻz yoʻnalishi xodimlarini yaratadi: rol (va bank) avtomatik ravishda uning oʻzinikidan olinadi, `permissions` — faqat oʻz huquqlaridan. `permissions` berilmasa, yaratuvchi ushbu rol uchun bera oladigan barcha huquqlar beriladi. `is_direction_admin`ni faqat Super Admin belgilaydi.",
+    "`is_direction_admin` назначает только Super Admin.\n\n"
+    "**Член Совета** через YIA Portal не входит. Super Admin выбирает способ входа в "
+    "`council_login_method`: `EIMZO` (по умолчанию, нужен `pinfl`) или `PASSWORD` (нужен "
+    "`password`). С `PASSWORD` он голосует по бюллетеням без ЭЦП, а его пароль меняет "
+    "только Super Admin.": "Jamgʻarma yoki bank xodimi YIA Portal orqali kiradi: kirishda u `pinfl` boʻyicha topiladi va oʻz rolining kabinetiga yoʻnaltiriladi. `password` faqat login va parol bilan kirish uchun kerak; ulardan kamida bittasi majburiy. `pinfl` oʻzgartirilsa, portal hisobiga bogʻlanish bekor qilinadi va sessiyalar yopiladi.\n\n**Yoʻnalish administratori** faqat oʻz yoʻnalishi xodimlarini yaratadi: rol (va bank) avtomatik ravishda uning oʻzinikidan olinadi, `permissions` — faqat oʻz huquqlaridan. `permissions` berilmasa, yaratuvchi ushbu rol uchun bera oladigan barcha huquqlar beriladi. `is_direction_admin`ni faqat Super Admin belgilaydi.\n\n**Kengash aʼzosi** YIA Portal orqali kirmaydi. Super Admin kirish usulini `council_login_method`da tanlaydi: `EIMZO` (sukut boʻyicha, `pinfl` kerak) yoki `PASSWORD` (`password` kerak). `PASSWORD` bilan u byulletenlar boʻyicha ERIsiz ovoz beradi, parolini esa faqat Super Admin oʻzgartiradi.",
     "Права, которые текущий пользователь может выдать сотруднику роли": "Joriy foydalanuvchi ushbu rol xodimiga bera oladigan huquqlar",
     "Для формы создания/редактирования сотрудника. Админ направления получает права "
     "своей роли, которые есть у него самого (`role_id` можно не передавать). "
@@ -443,7 +447,7 @@ UZ: dict[str, str] = {
     "E-IMZO: параметры страницы-моста для фронтенда": "E-IMZO: frontend uchun koʻprik sahifasi parametrlari",
     "Фронтенд открывает `bridge_url?client_id=…&origin=…&state=…` во всплывающем окне (`window.open`, без `noopener`), ждёт `postMessage` только от `bridge_origin` и передаёт полученный `code` в `POST /auth/eimzo/login` или в подписание бюллетеня. При `mock=true` вместо моста используется code `mock-<ПИНФЛ>`.": "Frontend `bridge_url?client_id=…&origin=…&state=…` sahifasini qalqib chiquvchi oynada ochadi (`window.open`, `noopener`siz), `postMessage`ni faqat `bridge_origin`dan kutadi va olingan `code`ni `POST /auth/eimzo/login`ga yoki byulletenni imzolashga uzatadi. `mock=true` boʻlganda koʻprik oʻrniga `mock-<JShShIR>` code ishlatiladi.",
     "E-IMZO: вход члена Совета ключом ЭЦП (обмен code на токены)": "E-IMZO: Kengash aʼzosining ERI kaliti bilan kirishi (code ni tokenlarga almashtirish)",
-    "Единственный способ входа для роли «Член Совета»: вход через YIA Portal и по паролю для неё закрыт (403 `council_login_via_eimzo`). Пользователь ищется по ПИНФЛ сертификата и должен быть заранее заведён Super Admin с ролью «Член Совета».": "«Kengash aʼzosi» roli uchun yagona kirish usuli: YIA Portal va parol orqali kirish yopiq (403 `council_login_via_eimzo`). Foydalanuvchi sertifikatdagi JShShIR boʻyicha qidiriladi va Super Admin tomonidan «Kengash aʼzosi» roli bilan oldindan yaratilgan boʻlishi kerak.",
+    "Для членов Совета с `council_login_method=EIMZO`: вход по паролю для них закрыт (403 `council_login_via_eimzo`). Если Super Admin выбрал `PASSWORD`, вход только через `POST /auth/login`, а здесь — 403 `council_login_via_password`. Через YIA Portal члены Совета не входят. Пользователь ищется по ПИНФЛ сертификата и должен быть заранее заведён Super Admin с ролью «Член Совета».": "`council_login_method=EIMZO` boʻlgan Kengash aʼzolari uchun: ular parol bilan kira olmaydi (403 `council_login_via_eimzo`). Super Admin `PASSWORD`ni tanlagan boʻlsa, kirish faqat `POST /auth/login` orqali, bu yerda esa — 403 `council_login_via_password`. Kengash aʼzolari YIA Portal orqali kirmaydi. Foydalanuvchi sertifikatdagi JShShIR boʻyicha qidiriladi va Super Admin tomonidan «Kengash aʼzosi» roli bilan oldindan yaratilgan boʻlishi kerak.",
     "Бюллетени: рабочее окно Фонда": "Byulletenlar: Jamgʻarma ish oynasi",
     "Бюллетени: поиск по статусу, заявке, номеру или названию": "Byulletenlar: holat, ariza, raqam yoki nom boʻyicha qidiruv",
     "Создать бюллетень (multipart/form-data): сразу отправить или отложить": "Byulleten yaratish (multipart/form-data): darhol yuborish yoki keyinga qoldirish",
@@ -475,8 +479,8 @@ UZ: dict[str, str] = {
     "Открыть бюллетень (просмотр фиксируется)": "Byulletenni ochish (koʻrish qayd etiladi)",
     "`my.can_sign` и `my.sign_blockers` показывают, можно ли подписать. Если бюллетень относится к заявке, её можно открыть по `application.url`.": "`my.can_sign` va `my.sign_blockers` imzolash mumkinligini koʻrsatadi. Byulleten arizaga tegishli boʻlsa, uni `application.url` orqali ochish mumkin.",
     "Открыть файл бюллетеня (просмотр файла фиксируется)": "Byulleten faylini ochish (faylni koʻrish qayd etiladi)",
-    "Подписать бюллетень ключом E-IMZO: «Согласен» или «Против»": "Byulletenni E-IMZO kaliti bilan imzolash: «Roziman» yoki «Qarshiman»",
-    "Сначала откройте бюллетень и прикреплённый файл. Затем фронтенд открывает страницу-мост E-IMZO (`GET /auth/eimzo/config`), член Совета подписывает своим ключом, и полученный `code` передаётся сюда вместе с решением. ПИНФЛ сертификата должен совпасть с ПИНФЛ члена Совета. Подписать можно один раз и до срока. Если бюллетень относится к заявке: «Против» — заявка отклоняется Советом, «Согласен» всех членов — заявка уходит в банк.": "Avval byulletenni va biriktirilgan faylni oching. Soʻng frontend E-IMZO koʻprik sahifasini ochadi (`GET /auth/eimzo/config`), Kengash aʼzosi oʻz kaliti bilan imzolaydi va olingan `code` qaror bilan birga shu yerga uzatiladi. Sertifikatdagi JShShIR Kengash aʼzosining JShShIRiga mos kelishi kerak. Bir marta va muddatgacha imzolash mumkin. Byulleten arizaga tegishli boʻlsa: «Qarshiman» — ariza Kengash tomonidan rad etiladi, barcha aʼzolarning «Roziman»i — ariza bankka yuboriladi.",
+    "Подписать бюллетень: «Согласен» или «Против»": "Byulletenni imzolash: «Roziman» yoki «Qarshiman»",
+    "Сначала откройте бюллетень и прикреплённый файл. Способ подписи — в `my.sign_method`. `PASSWORD` (Super Admin выбрал вход по паролю): голос без ЭЦП, достаточно `decision`, `code` не нужен; при входе Super Admin под пользователем — 403 `impersonation_forbidden`. `EIMZO`: фронтенд открывает страницу-мост E-IMZO (`GET /auth/eimzo/config`), член Совета подписывает своим ключом, и полученный `code` передаётся сюда вместе с решением. ПИНФЛ сертификата должен совпасть с ПИНФЛ члена Совета. Подписать можно один раз и до срока. Если бюллетень относится к заявке: «Против» — заявка отклоняется Советом, «Согласен» всех членов — заявка уходит в банк.": "Avval byulletenni va biriktirilgan faylni oching. Imzolash usuli — `my.sign_method`da. `PASSWORD` (Super Admin parol bilan kirishni tanlagan): ERIsiz ovoz, `decision` yetarli, `code` kerak emas; Super Admin foydalanuvchi nomidan kirganda — 403 `impersonation_forbidden`. `EIMZO`: frontend E-IMZO koʻprik sahifasini ochadi (`GET /auth/eimzo/config`), Kengash aʼzosi oʻz kaliti bilan imzolaydi va olingan `code` qaror bilan birga shu yerga uzatiladi. Sertifikatdagi JShShIR Kengash aʼzosining JShShIRiga mos kelishi kerak. Bir marta va muddatgacha imzolash mumkin. Byulleten arizaga tegishli boʻlsa: «Qarshiman» — ariza Kengash tomonidan rad etiladi, barcha aʼzolarning «Roziman»i — ariza bankka yuboriladi.",
     "Бюллетени: проверка по QR": "Byulletenlar: QR orqali tekshirish",
     "Проверка бюллетеня по QR: данные документа, кто подписал и статус": "Byulletenni QR orqali tekshirish: hujjat maʼlumotlari, kim imzolagani va holati",
     "Публичная ручка без авторизации. `validity`: `VALID` — документ действителен, `CANCELLED` — аннулирован. Неизвестный `public_id` — 404.": "Avtorizatsiyasiz ochiq endpoint. `validity`: `VALID` — hujjat haqiqiy, `CANCELLED` — bekor qilingan. Notanish `public_id` — 404.",
@@ -490,8 +494,10 @@ UZ: dict[str, str] = {
     "Заявка на рассмотрении Фонда (FUND_REVIEW), если бюллетень относится к ней. Заявка сразу переходит в COUNCIL_REVIEW, решения по бюллетеню решают заявку.": "Byulleten tegishli boʻlsa, Jamgʻarma koʻrib chiqayotgan ariza (FUND_REVIEW). Ariza darhol COUNCIL_REVIEW holatiga oʻtadi, byulleten boʻyicha qarorlar arizani hal qiladi.",
     "Поля формы создания бюллетеня (multipart/form-data, файл — полем `file`).": "Byulleten yaratish formasi maydonlari (multipart/form-data, fayl — `file` maydonida).",
     "`AGREE` — «Согласен», `AGAINST` — «Против».": "`AGREE` — «Roziman», `AGAINST` — «Qarshiman».",
+    "Чем подписано: `EIMZO` — ключом ЭЦП, `PASSWORD` — без ЭЦП; `null` — не подписано.": "Nima bilan imzolangan: `EIMZO` — ERI kaliti, `PASSWORD` — ERIsiz; `null` — imzolanmagan.",
+    "Как подписывать (или чем уже подписано): `EIMZO` — ключом ЭЦП, нужен `code`; `PASSWORD` — без ЭЦП, достаточно решения.": "Qanday imzolash kerak (yoki nima bilan imzolangan): `EIMZO` — ERI kaliti bilan, `code` kerak; `PASSWORD` — ERIsiz, qarorning oʻzi yetarli.",
     "Комментарий к решению.": "Qarorga izoh.",
-    "Одноразовый code страницы-моста E-IMZO, полученный при подписании (60 секунд). ПИНФЛ сертификата должен совпадать с ПИНФЛ члена Совета. При `EIMZO_MOCK=true` — `mock-<ПИНФЛ>`.": "Imzolashda olingan E-IMZO koʻprik sahifasining bir martalik code i (60 soniya). Sertifikatdagi JShShIR Kengash aʼzosining JShShIRiga mos kelishi kerak. `EIMZO_MOCK=true` boʻlganda — `mock-<JShShIR>`.",
+    "Обязателен, если `my.sign_method=EIMZO`; при `PASSWORD` не нужен. Одноразовый code страницы-моста E-IMZO, полученный при подписании (60 секунд). ПИНФЛ сертификата должен совпадать с ПИНФЛ члена Совета. При `EIMZO_MOCK=true` — `mock-<ПИНФЛ>`.": "`my.sign_method=EIMZO` boʻlsa majburiy; `PASSWORD`da kerak emas. Imzolashda olingan E-IMZO koʻprik sahifasining bir martalik code i (60 soniya). Sertifikatdagi JShShIR Kengash aʼzosining JShShIRiga mos kelishi kerak. `EIMZO_MOCK=true` boʻlganda — `mock-<JShShIR>`.",
     "Дата и время ISO 8601; без часового пояса — по Ташкенту (UTC+5).": "ISO 8601 sana va vaqt; vaqt mintaqasisiz — Toshkent vaqti (UTC+5).",
     "До отправки (PENDING) меняется всё; после отправки — только срок подписания.": "Yuborilgunga qadar (PENDING) hammasi oʻzgaradi; yuborilgandan keyin — faqat imzolash muddati.",
     "Вкладки рабочего окна члена Совета.": "Kengash aʼzosi ish oynasining boʻlimlari.",
@@ -786,6 +792,9 @@ UZ: dict[str, str] = {
     "Роли для выбора в форме пользователя (id, код, название)": "Foydalanuvchi formasida tanlash uchun rollar (id, kod, nom)",
     "Сотрудник (Super Admin, Фонд, банк, Совет, маркетинг): можно пускать в админ-панель. Заявитель и пользователь без роли — `false`.": "Xodim (Super Admin, Jamgʻarma, bank, Kengash, marketing): admin panelga kiritish mumkin. Ariza beruvchi va rolsiz foydalanuvchi — `false`.",
     "Админ направления: управляет сотрудниками своего направления через `/users`.": "Yoʻnalish admini: `/users` orqali oʻz yoʻnalishi xodimlarini boshqaradi.",
+    "Способ входа члена Совета: `EIMZO` | `PASSWORD`; у остальных ролей — `null`.": "Kengash aʼzosining kirish usuli: `EIMZO` | `PASSWORD`; boshqa rollarda — `null`.",
+    "Способ входа члена Совета; для остальных ролей не используется.": "Kengash aʼzosining kirish usuli; boshqa rollar uchun ishlatilmaydi.",
+    "Только для роли «Член Совета»: `EIMZO` — вход ключом ЭЦП (нужен `pinfl`), `PASSWORD` — по логину и паролю (нужен `password`). Выбирает Super Admin; по умолчанию `EIMZO`.": "Faqat «Kengash aʼzosi» roli uchun: `EIMZO` — ERI kaliti bilan kirish (`pinfl` kerak), `PASSWORD` — login va parol bilan (`password` kerak). Super Admin tanlaydi; sukut boʻyicha `EIMZO`.",
     "Направление сотрудника: `FUND` | `BANK` | `COUNCIL`; у остальных — `null`.": "Xodimning yoʻnalishi: `FUND` | `BANK` | `COUNCIL`; qolganlarida — `null`.",
     "Итоговые права: личные права ∩ права роли; у Super Admin — весь каталог.": "Yakuniy huquqlar: shaxsiy huquqlar ∩ rol huquqlari; Super Admin'da — butun katalog.",
     "Аналитика: сайт": "Tahlil: sayt",
@@ -913,6 +922,21 @@ ACT_UZ: dict[str, str] = {
     "Чего не хватает для отправки": "Yuborish uchun nima yetishmaydi",
     "Черновики исполнителей не показываются. Руководитель без права act_review.read видит только акты по договорам, где он подписывает (`mine=true`).": "Ijrochilar qoralamalari koʻrsatilmaydi. act_review.read huquqi boʻlmagan rahbar faqat oʻzi imzolaydigan shartnomalar dalolatnomalarini koʻradi (`mine=true`).",
     "Что исправить: увидит исполнитель.": "Nimani tuzatish kerak: ijrochi koʻradi.",
+    # договор из .docx, онбординг исполнителя, задачи приложения
+    'Разобрать готовый договор (.docx): поля исполнителя и договора для проверки': 'Tayyor shartnomani (.docx) tahlil qilish: tekshirish uchun ijrochi va shartnoma maydonlari',
+    'Файл, заполненный по шаблону договора ГПД Фонда. Ничего не сохраняет: возвращает найденные поля, `missing` — чего в файле нет, и есть ли уже учётка или карточка в кадрах с этим ПИНФЛ.': 'Jamgʻarmaning FHSH shartnomasi shabloni boʻyicha toʻldirilgan fayl. Hech narsa saqlanmaydi: topilgan maydonlar, `missing` — faylda nima yoʻqligi va shu JShShIR bilan hisob yoki kadrlar kartochkasi allaqachon bormi, qaytariladi.',
+    'Новый исполнитель с договором: учётка, карточка ФХШ с паспортом и договор': 'Shartnomali yangi ijrochi: hisob, pasportli FHSH kartochkasi va shartnoma',
+    'Учётка (роль CONTRACTOR, вход через YIA Portal по ПИНФЛ) и карточка в кадрах с тем же ПИНФЛ переиспользуются. Задачи (`tasks`) — таблица приложения к договору.': 'Hisob (CONTRACTOR roli, YIA Portal orqali JShShIR boʻyicha kirish) va shu JShShIR bilan kadrlardagi kartochka qayta ishlatiladi. Vazifalar (`tasks`) — shartnoma ilovasining jadvali.',
+    'Договор в .docx по шаблону Фонда': 'Jamgʻarma shabloni boʻyicha .docx shartnoma',
+    'Паспортные данные берутся из карточки исполнителя в кадрах (просмотр пишется в журнал).': 'Pasport maʼlumotlari kadrlardagi ijrochi kartochkasidan olinadi (koʻrish jurnalga yoziladi).',
+    'Приложение к договору.': 'Shartnoma ilovasi.',
+    'Ф.И.О. полностью, как в договоре: «Ahmadjonov Ziyodbek Murodjon o‘g‘li».': 'Toʻliq F.I.Sh., shartnomadagidek: «Ahmadjonov Ziyodbek Murodjon o‘g‘li».',
+    'Серия и номер: «AE6740878».': 'Seriya va raqam: «AE6740878».',
+    'Кем выдан: «Asaka tuman IIB».': 'Kim tomonidan berilgan: «Asaka tuman IIB».',
+    'Предмет (п. 1.1) без слова «vazifasini».': 'Predmet (1.1-band) «vazifasini» soʻzisiz.',
+    'Исполнитель (учётка с ролью CONTRACTOR, карточка ФХШ в кадрах с паспортом) и договор\nс ним — одним запросом. Учётка и карточка с тем же ПИНФЛ переиспользуются.': 'Ijrochi (CONTRACTOR rolidagi hisob, kadrlardagi pasportli FHSH kartochkasi) va u bilan shartnoma —\nbitta soʻrovda. Shu JShShIR bilan hisob va kartochka qayta ishlatiladi.',
+    'Строка приложения к договору: задача исполнителя и срок её выполнения.': 'Shartnoma ilovasi qatori: ijrochi vazifasi va uni bajarish muddati.',
+    'Маълумоти одной строкой → запись объективки.': 'Maʼlumoti bitta qatorda → obyektivka yozuvi.',
 }
 
 HR_UZ: dict[str, str] = {
@@ -1258,6 +1282,7 @@ TASKS_UZ: dict[str, str] = {
     "Причина отказа — обязательна.": "Rad etish sababi — majburiy.",
     "Руководители (rahbar): их отказ — «Rahbar qaytardi». Остальные с tasks.reject отказывают от своего имени или от имени руководителя.": "Rahbarlar: ularning rad etishi — «Rahbar qaytardi». tasks.reject bor boshqalar oʻz nomidan yoki rahbar nomidan rad etadi.",
     "Только задача на проверке; исполнитель не может отказать себе. Руководитель (из настроек задач) — «Rahbar qaytardi»; проверяющий — от своего имени или с `on_behalf_of_head` от имени руководителя. Задача получает статус RETURNED, исполнитель дорабатывает и сдаёт снова; возврат снижает итоговую оценку.": "Faqat tekshiruvdagi vazifa; ijrochi oʻz vazifasini rad eta olmaydi. Rahbar (vazifalar sozlamalaridan) — «Rahbar qaytardi»; tekshiruvchi — oʻz nomidan yoki `on_behalf_of_head` bilan rahbar nomidan. Vazifa RETURNED statusini oladi, ijrochi tuzatib qayta topshiradi; qaytarish yakuniy bahoni pasaytiradi.",
+    "Активные сотрудники с активной карточкой в кадрах (тестовые учётки без карточки не попадают), по отделам; до 300.": "Kadrlarda faol kartochkasi boʻlgan faol xodimlar (kartochkasiz test hisoblari kirmaydi), boʻlimlar boʻyicha; 300 tagacha.",
 }
 UZ.update(TASKS_UZ)
 

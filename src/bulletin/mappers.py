@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from src.account.models.user_model import CouncilLoginMethod
 from src.application.mappers import actor
 from src.bulletin.enums import (
     SIGNING_STATUSES,
@@ -95,7 +96,7 @@ def application_dto(bulletin: BulletinORM, url_prefix: str) -> BulletinApplicati
 
 
 def certificate_dto(signature: BulletinSignatureORM) -> CertificateDTO | None:
-    if signature.signed_at is None:
+    if signature.signed_at is None or signature.sign_method == CouncilLoginMethod.PASSWORD:
         return None
     return CertificateDTO(
         pinfl=signature.cert_pinfl,
@@ -104,6 +105,14 @@ def certificate_dto(signature: BulletinSignatureORM) -> CertificateDTO | None:
         valid_from=signature.cert_valid_from,
         valid_to=signature.cert_valid_to,
     )
+
+
+def sign_method(signature: BulletinSignatureORM) -> CouncilLoginMethod:
+    """Чем подписано, а до подписи — чем член Совета должен подписать."""
+    if signature.sign_method is not None:
+        return signature.sign_method
+    member = signature.council_member
+    return member.council_login_method if member else CouncilLoginMethod.EIMZO
 
 
 def summary(bulletin: BulletinORM) -> SignaturesSummaryDTO:
@@ -160,6 +169,7 @@ class BulletinDataMapper:
                     comment=s.comment,
                     signed_at=s.signed_at,
                     certificate=certificate_dto(s),
+                    sign_method=s.sign_method,
                     document_hash=s.document_hash,
                 )
                 for s in bulletin.signatures
@@ -218,6 +228,7 @@ class BulletinDataMapper:
                 comment=signature.comment,
                 signed_at=signature.signed_at,
                 certificate=certificate_dto(signature),
+                sign_method=sign_method(signature),
                 can_sign=not blockers,
                 sign_blockers=blockers,
             ),

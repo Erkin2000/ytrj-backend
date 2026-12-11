@@ -21,6 +21,7 @@ from src.admin.i18n import _, _l, fmt_dt
 from src.admin.labels import (
     BULLETIN_DECISION_LABELS,
     BULLETIN_STATUS_LABELS,
+    SIGN_METHOD_LABELS,
     labeled_badge,
     status_badge,
 )
@@ -88,6 +89,12 @@ def fmt_signature_bulletin(model, attribute) -> Markup | str:
         f'<a href="/admin/bulletin-orm/details/{bulletin.id}">{escape(bulletin.number)}</a>'
         f" · {escape(bulletin.name)}"
     )
+
+
+def fmt_sign_method(model, attribute) -> Markup | str:
+    if model.sign_method is None:
+        return "—"
+    return labeled_badge(SIGN_METHOD_LABELS, model.sign_method)
 
 
 def fmt_signature_member(model, attribute) -> Markup | str:
@@ -243,6 +250,7 @@ class BulletinSignatureAdmin(LocalizedLabelsMixin, ModelView, model=BulletinSign
         BulletinSignatureORM.viewed_at,
         BulletinSignatureORM.decision,
         BulletinSignatureORM.signed_at,
+        BulletinSignatureORM.sign_method,
         BulletinSignatureORM.cert_serial_number,
     ]
     column_details_list = [
@@ -255,6 +263,7 @@ class BulletinSignatureAdmin(LocalizedLabelsMixin, ModelView, model=BulletinSign
         BulletinSignatureORM.decision,
         BulletinSignatureORM.comment,
         BulletinSignatureORM.signed_at,
+        BulletinSignatureORM.sign_method,
         BulletinSignatureORM.cert_full_name,
         BulletinSignatureORM.cert_pinfl,
         BulletinSignatureORM.cert_serial_number,
@@ -286,6 +295,7 @@ class BulletinSignatureAdmin(LocalizedLabelsMixin, ModelView, model=BulletinSign
         BulletinSignatureORM.decision: "Решение",
         BulletinSignatureORM.comment: "Комментарий",
         BulletinSignatureORM.signed_at: "Подписал",
+        BulletinSignatureORM.sign_method: "Способ подписи",
         BulletinSignatureORM.cert_full_name: "Владелец сертификата",
         BulletinSignatureORM.cert_pinfl: "ПИНФЛ сертификата",
         BulletinSignatureORM.cert_serial_number: "Серийный номер сертификата",
@@ -298,6 +308,7 @@ class BulletinSignatureAdmin(LocalizedLabelsMixin, ModelView, model=BulletinSign
         BulletinSignatureORM.bulletin: fmt_signature_bulletin,
         BulletinSignatureORM.council_member: fmt_signature_member,
         BulletinSignatureORM.decision: fmt_bulletin_decision,
+        BulletinSignatureORM.sign_method: fmt_sign_method,
         BulletinSignatureORM.assigned_at: fmt_datetime,
         BulletinSignatureORM.viewed_at: fmt_datetime,
         BulletinSignatureORM.file_viewed_at: fmt_datetime,

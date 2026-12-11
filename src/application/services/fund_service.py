@@ -1,7 +1,7 @@
 """Рабочее окно Фонда: поиск заявок, скоринг, отказ. В Совет заявка уходит через
 бюллетень (src/bulletin), в банк — автоматически после утверждения Советом."""
 
-from src.account.models.user_model import UserORM, UserStatus
+from src.account.models.user_model import CouncilLoginMethod, UserORM, UserStatus
 from src.account.schemas.user_schema import CurrentUserDTO
 from src.application.enums import ApplicationStatus
 from src.application.mappers import ApplicationDataMapper
@@ -109,13 +109,18 @@ class FundService(ApplicationBaseService):
 
     # ---------- Совет: через бюллетень (src/bulletin) ----------
 
+    @staticmethod
+    def _can_sign_bulletin(member: UserORM) -> bool:
+        return bool(member.pinfl) or member.council_login_method == CouncilLoginMethod.PASSWORD
+
     async def eligible_council_members(self) -> list[UserORM]:
         """Кому уходит бюллетень: все активные члены Совета с правом решения
-        (права выдаются поштучно) и с ПИНФЛ — без ПИНФЛ подписать ключом E-IMZO нельзя."""
+        (права выдаются поштучно). Без ПИНФЛ подписать ключом E-IMZO нельзя, поэтому он
+        обязателен всем, кроме членов Совета со входом по паролю (голосуют без ЭЦП)."""
         return [
             member
             for member in await self.db.user.get_active_by_role_code(RoleCode.COUNCIL_MEMBER)
-            if member.pinfl and COUNCIL_VOTE in effective_permissions(member)
+            if self._can_sign_bulletin(member) and COUNCIL_VOTE in effective_permissions(member)
         ]
 
     async def require_council_members(self) -> list[UserORM]:
@@ -129,7 +134,7 @@ class FundService(ApplicationBaseService):
             reasons = []
             if member.status != UserStatus.ACTIVE:
                 reasons.append(f"status is {member.status.value}, must be ACTIVE")
-            if not member.pinfl:
+            if not self._can_sign_bulletin(member):
                 reasons.append("PINFL is empty (needed for E-IMZO)")
             if COUNCIL_VOTE not in role_ceiling(member.role):
                 reasons.append(f"role COUNCIL_MEMBER has no permission {COUNCIL_VOTE}")

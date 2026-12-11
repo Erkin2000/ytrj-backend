@@ -19,6 +19,13 @@ class UserStatus(StrEnum):
     BLOCKED = "BLOCKED"
 
 
+class CouncilLoginMethod(StrEnum):
+    """Способ входа члена Совета; для остальных ролей не используется."""
+
+    EIMZO = "EIMZO"
+    PASSWORD = "PASSWORD"
+
+
 class Gender(StrEnum):
     MALE = "MALE"
     FEMALE = "FEMALE"
@@ -59,6 +66,13 @@ class UserORM(TimestampMixin, Base):
 
     is_direction_admin: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false", nullable=False
+    )
+
+    council_login_method: Mapped[CouncilLoginMethod] = mapped_column(
+        Enum(CouncilLoginMethod, name="council_login_method"),
+        default=CouncilLoginMethod.EIMZO,
+        server_default=CouncilLoginMethod.EIMZO.value,
+        nullable=False,
     )
 
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

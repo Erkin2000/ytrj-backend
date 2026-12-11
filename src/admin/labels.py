@@ -137,6 +137,16 @@ USER_STATUS_LABELS: dict[str, tuple[str, str]] = {
     "BLOCKED": ("Заблокирован", "red"),
 }
 
+COUNCIL_LOGIN_LABELS: dict[str, tuple[str, str]] = {
+    "EIMZO": ("Ключ ЭЦП (E-IMZO)", "blue"),
+    "PASSWORD": ("Логин и пароль", "green"),
+}
+
+SIGN_METHOD_LABELS: dict[str, tuple[str, str]] = {
+    "EIMZO": ("Ключ ЭЦП (E-IMZO)", "blue"),
+    "PASSWORD": ("Без ЭЦП", "orange"),
+}
+
 GENDER_LABELS: dict[str, str] = {
     "MALE": "Мужской",
     "FEMALE": "Женский",

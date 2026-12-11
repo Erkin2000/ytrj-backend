@@ -1,10 +1,11 @@
 """Рабочее окно члена Совета: свои бюллетени (новые, на подпись, подписанные,
-просроченные), календарь, просмотр бюллетеня и файла, подпись ЭЦП.
+просроченные), календарь, просмотр бюллетеня и файла, подпись.
 
 Член Совета видит только собственный статус: чужие решения и подписи ему не
 показываются. Подписать можно после просмотра бюллетеня и прикреплённого файла,
 до срока подписания. Подпись — отдельный проход через мост E-IMZO: ПИНФЛ
-сертификата должен совпасть с ПИНФЛ члена Совета.
+сертификата должен совпасть с ПИНФЛ члена Совета. Член Совета, которому Super Admin
+выбрал вход по паролю, голосует без ЭЦП — только лично, не через вход под пользователем.
 """
 
 import hashlib
@@ -12,6 +13,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+from src.account.models.user_model import CouncilLoginMethod, UserORM
 from src.account.schemas.user_schema import CurrentUserDTO
 from src.application.enums import CouncilDecision
 from src.application.services.council_service import CouncilService
@@ -45,7 +47,9 @@ from src.common.responses.exceptions import (
     BulletinNotFoundException,
     BulletinNotOpenForSigningException,
     BulletinNotViewedException,
+    EimzoInvalidCodeException,
     EimzoSignerMismatchException,
+    ImpersonationForbiddenException,
     UserNotFoundException,
 )
 from src.utils.base_service import BaseService
@@ -56,7 +60,7 @@ DECISION_TO_COUNCIL = {
 }
 
 
-def document_hash(bulletin: BulletinORM, signature: BulletinSignatureORM, pinfl: str) -> str:
+def document_hash(bulletin: BulletinORM, signature: BulletinSignatureORM, pinfl: str | None) -> str:
     """SHA-256 того, что подписано: реквизиты бюллетеня, хэш файла и решение члена Совета."""
     payload = {
         "number": bulletin.number,
@@ -72,6 +76,10 @@ def document_hash(bulletin: BulletinORM, signature: BulletinSignatureORM, pinfl:
         "comment": signature.comment,
         "signed_at": signature.signed_at.isoformat() if signature.signed_at else None,
     }
+    if signature.sign_method == CouncilLoginMethod.PASSWORD:
+        # Сертификата нет: подписант — учётная запись. Хэши подписей E-IMZO не меняются.
+        payload["sign_method"] = signature.sign_method.value
+        payload["signer_user_id"] = signature.council_member_id
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
@@ -184,6 +192,22 @@ class CouncilBulletinService(BaseService):
 
     # ---------- подпись ----------
 
+    async def _apply_certificate(
+        self, signature: BulletinSignatureORM, member: UserORM, code: str | None
+    ) -> None:
+        if not code:
+            raise EimzoInvalidCodeException("E-IMZO code is required: sign with your key")
+        certificate = await self.eimzo.verify_code(code)
+        if not member.pinfl or certificate.pinfl != member.pinfl:
+            raise EimzoSignerMismatchException()
+        signature.cert_pinfl = certificate.pinfl
+        signature.cert_full_name = certificate.full_name
+        signature.cert_serial_number = certificate.serial_number
+        signature.cert_valid_from = certificate.valid_from
+        signature.cert_valid_to = certificate.valid_to
+        signature.cert_tin = certificate.individual_tin
+        signature.eimzo_request_id = certificate.request_id
+
     async def sign(
         self, bulletin_id: int, user: CurrentUserDTO, data: BulletinSignDTO
     ) -> CouncilBulletinDetailDTO:
@@ -206,21 +230,19 @@ class CouncilBulletinService(BaseService):
         member = await self.db.user.get_orm_by_id(user.id)
         if member is None:
             raise UserNotFoundException()
-        certificate = await self.eimzo.verify_code(data.code)
-        if not member.pinfl or certificate.pinfl != member.pinfl:
-            raise EimzoSignerMismatchException()
+        method = member.council_login_method
+        if method == CouncilLoginMethod.PASSWORD:
+            # Без ключа ЭЦП личность подтверждает только сам вход по паролю.
+            if user.is_impersonated:
+                raise ImpersonationForbiddenException()
+        else:
+            await self._apply_certificate(signature, member, data.code)
 
+        signature.sign_method = method
         signature.decision = data.decision
         signature.comment = data.comment
         signature.signed_at = utcnow()
-        signature.cert_pinfl = certificate.pinfl
-        signature.cert_full_name = certificate.full_name
-        signature.cert_serial_number = certificate.serial_number
-        signature.cert_valid_from = certificate.valid_from
-        signature.cert_valid_to = certificate.valid_to
-        signature.cert_tin = certificate.individual_tin
-        signature.eimzo_request_id = certificate.request_id
-        signature.document_hash = document_hash(bulletin, signature, certificate.pinfl)
+        signature.document_hash = document_hash(bulletin, signature, member.pinfl)
 
         if all(s.signed_at is not None for s in bulletin.signatures):
             bulletin.status = BulletinStatus.COMPLETED

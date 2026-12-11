@@ -62,6 +62,7 @@ DETAIL = {
             "comment": None,
             "signed_at": "2026-11-20T06:15:00Z",
             "certificate": CERTIFICATE,
+            "sign_method": "EIMZO",
             "document_hash": "4be1f0c2d3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e",
         },
         {
@@ -75,6 +76,7 @@ DETAIL = {
             "comment": None,
             "signed_at": None,
             "certificate": None,
+            "sign_method": None,
             "document_hash": None,
         },
     ],
@@ -116,6 +118,7 @@ COUNCIL_DETAIL = {
         "comment": None,
         "signed_at": None,
         "certificate": None,
+        "sign_method": "EIMZO",
         "can_sign": False,
         "sign_blockers": ["bulletin_file_not_viewed"],
     },

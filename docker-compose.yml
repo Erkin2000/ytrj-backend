@@ -19,7 +19,10 @@ services:
       POSTGRES_PASSWORD: ${DB_PASS:-postgres}
       POSTGRES_DB: ${DB_NAME:-ytrj_db}
     ports:
-      - "${DB_PORT_HOST:-5555}:5432"
+      # Только localhost: без 127.0.0.1 Docker публикует порт на всех интерфейсах
+      # (в обход ufw), и база доступна из интернета. Удалённо — через SSH-туннель:
+      #   ssh -L 5555:127.0.0.1:5555 <user>@<server>
+      - "127.0.0.1:${DB_PORT_HOST:-5555}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
